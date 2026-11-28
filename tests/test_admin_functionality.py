@@ -1,4 +1,7 @@
-import uuidfrom fastapi.testclient import TestClient
+import uuid
+
+import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
