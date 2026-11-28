@@ -304,7 +304,7 @@ def list_verifications(
         ProviderProfile.user_id.desc(),
     )
     total = db.scalar(select(func.count()).select_from(statement.subquery())) or 0
-    rows, next_cursor = _page(statement, limit=limit, cursor=cursor)
+    rows, next_cursor = _page(db, statement, limit=limit, cursor=cursor)
     items = [
         {
             "id": str(p.user_id),
@@ -419,7 +419,7 @@ def list_jobs(
         statement = statement.where(Job.category_id == category_id)
     statement = statement.order_by(Job.created_at.desc(), Job.id.desc())
     total = db.scalar(select(func.count()).select_from(statement.subquery())) or 0
-    rows, next_cursor = _page(statement, limit=limit, cursor=cursor)
+    rows, next_cursor = _page(db, statement, limit=limit, cursor=cursor)
     return {
         "items": [_job_payload(job) for job in rows],
         "total": total,
@@ -551,7 +551,7 @@ def list_cases(
         statement = statement.where(SupportCase.priority == priority.upper())
     statement = statement.order_by(SupportCase.created_at.desc(), SupportCase.id.desc())
     total = db.scalar(select(func.count()).select_from(statement.subquery())) or 0
-    rows, next_cursor = _page(statement, limit=limit, cursor=cursor)
+    rows, next_cursor = _page(db, statement, limit=limit, cursor=cursor)
     return {
         "items": [_case_payload(db, item) for item in rows],
         "total": total,
@@ -671,7 +671,7 @@ def list_categories(
         ServiceCategory.sort_order, ServiceCategory.name, ServiceCategory.id
     )
     total = db.scalar(select(func.count()).select_from(statement.subquery())) or 0
-    rows, next_cursor = _page(statement, limit=limit, cursor=cursor)
+    rows, next_cursor = _page(db, statement, limit=limit, cursor=cursor)
     return {
         "items": [
             {
@@ -1017,7 +1017,7 @@ def list_audit_events(
         AdminAuditEvent.created_at.desc(), AdminAuditEvent.id.desc()
     )
     total = db.scalar(select(func.count()).select_from(statement.subquery())) or 0
-    rows, next_cursor = _page(statement, limit=limit, cursor=cursor)
+    rows, next_cursor = _page(db, statement, limit=limit, cursor=cursor)
     return {
         "items": [
             {
