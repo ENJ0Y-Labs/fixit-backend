@@ -55,7 +55,7 @@ def _audit(
     )
 
 
-def _page(query, *, limit: int, cursor: str | None):
+def _page(db: Session, query, *, limit: int, cursor: str | None):
     try:
         decoded = (
             base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode()
@@ -69,7 +69,9 @@ def _page(query, *, limit: int, cursor: str | None):
         raise _error(
             422, "CURSOR_INVALID", "The pagination cursor is invalid."
         ) from exc
-    rows = list(query.offset(offset).limit(limit + 1))
+    rows = db.execute(query.offset(offset).limit(limit + 1)).all()
+    if rows and len(rows[0]) == 1:
+        rows = [row[0] for row in rows]
     more = len(rows) > limit
     items = rows[:limit]
     return items, (
@@ -158,7 +160,7 @@ def list_accounts(
         )
     statement = statement.order_by(User.created_at.desc(), User.id.desc())
     total = db.scalar(select(func.count()).select_from(statement.subquery())) or 0
-    rows, next_cursor = _page(statement, limit=limit, cursor=cursor)
+    rows, next_cursor = _page(db, statement, limit=limit, cursor=cursor)
     items = []
     for user, profile in rows:
         count = (
