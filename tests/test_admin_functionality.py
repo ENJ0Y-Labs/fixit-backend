@@ -1,8 +1,4 @@
-import uuid
-from datetime import UTC, datetime
-
-import pytest
-from fastapi.testclient import TestClient
+import uuidfrom fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -90,7 +86,7 @@ def test_customer_and_provider_management_is_persisted_and_audited(admin_client)
     assert self_change.status_code == 404
 
 
-def test_admin_cannot_suspend_own_session(admin_client):
+def test_admin_customer_endpoint_does_not_expose_admin_accounts(admin_client):
     client, ids, _ = admin_client
     response = client.patch(
         f"/api/v1/admin/customers/{ids['admin']}",
