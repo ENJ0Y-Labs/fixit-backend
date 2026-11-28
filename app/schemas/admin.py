@@ -29,10 +29,17 @@ class AdminJobUpdate(BaseModel):
 
 
 class AdminCaseUpdate(BaseModel):
-    status: Literal[
-        "OPEN", "UNDER_REVIEW", "WAITING_CUSTOMER",
-        "WAITING_PROVIDER", "RESOLVED", "CLOSED"
-    ] | None = None
+    status: (
+        Literal[
+            "OPEN",
+            "UNDER_REVIEW",
+            "WAITING_CUSTOMER",
+            "WAITING_PROVIDER",
+            "RESOLVED",
+            "CLOSED",
+        ]
+        | None
+    ) = None
     priority: Literal["LOW", "NORMAL", "HIGH", "URGENT"] | None = None
     assigned_to_me: bool | None = Field(default=None, alias="assignedToMe")
     reason: str = Field(min_length=3, max_length=1000)
@@ -53,7 +60,9 @@ class SupportReply(BaseModel):
 
 class CategoryCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
-    slug: str = Field(min_length=2, max_length=120, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    slug: str = Field(
+        min_length=2, max_length=120, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
+    )
     description: str | None = Field(default=None, max_length=2000)
     parent_id: uuid.UUID | None = Field(default=None, alias="parentId")
     sort_order: int = Field(default=0, alias="sortOrder", ge=0, le=100000)
@@ -63,7 +72,12 @@ class CategoryCreate(BaseModel):
 
 class CategoryUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=120)
-    slug: str | None = Field(default=None, min_length=2, max_length=120, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+    slug: str | None = Field(
+        default=None,
+        min_length=2,
+        max_length=120,
+        pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$",
+    )
     description: str | None = Field(default=None, max_length=2000)
     parent_id: str | None = Field(default=None, alias="parentId")
     sort_order: int | None = Field(default=None, alias="sortOrder", ge=0, le=100000)
@@ -74,4 +88,3 @@ class CategoryUpdate(BaseModel):
 
 class SettingsUpdate(BaseModel):
     settings: dict[str, Any] = Field(min_length=1)
-

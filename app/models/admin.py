@@ -3,11 +3,11 @@ from datetime import datetime
 from typing import Any
 
 from sqlalchemy import (
+    JSON,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
-    JSON,
     String,
     Text,
     Uuid,
@@ -44,7 +44,9 @@ class ProviderVerification(TimestampMixin, Base):
 class SupportCase(TimestampMixin, Base):
     __tablename__ = "admin_support_cases"
     __table_args__ = (
-        CheckConstraint("case_type IN ('DISPUTE', 'SUPPORT')", name="ck_admin_case_type"),
+        CheckConstraint(
+            "case_type IN ('DISPUTE', 'SUPPORT')", name="ck_admin_case_type"
+        ),
         CheckConstraint(
             "status IN ('OPEN', 'UNDER_REVIEW', 'WAITING_CUSTOMER', "
             "'WAITING_PROVIDER', 'RESOLVED', 'CLOSED')",
@@ -78,7 +80,9 @@ class SupportCase(TimestampMixin, Base):
         Uuid(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL")
     )
     messages: Mapped[list["SupportCaseMessage"]] = relationship(
-        back_populates="case", cascade="all, delete-orphan", order_by="SupportCaseMessage.created_at"
+        back_populates="case",
+        cascade="all, delete-orphan",
+        order_by="SupportCaseMessage.created_at",
     )
 
 

@@ -10,7 +10,13 @@ from app.api.v1.auth import current_user
 from app.db.base import Base
 from app.db.session import get_db_session
 from app.main import app
-from app.models.admin import AdminAuditEvent, AdminSetting, ProviderVerification, SupportCase, SupportCaseMessage
+from app.models.admin import (
+    AdminAuditEvent,
+    AdminSetting,
+    ProviderVerification,
+    SupportCase,
+    SupportCaseMessage,
+)
 from app.models.customer import Bid, Job
 from app.models.profile import AdminProfile, CustomerProfile, ProviderProfile
 from app.models.service_category import ServiceCategory
@@ -26,21 +32,53 @@ def admin_client():
     )
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine, expire_on_commit=False)
-    admin = User(email="admin@example.test", password_hash="unused", role="admin", is_active=True)
-    customer = User(email="customer@example.test", phone="08011111111", password_hash="unused", role="customer", is_active=True)
-    provider = User(email="provider@example.test", phone="08022222222", password_hash="unused", role="provider", is_active=True)
+    admin = User(
+        email="admin@example.test", password_hash="unused", role="admin", is_active=True
+    )
+    customer = User(
+        email="customer@example.test",
+        phone="08011111111",
+        password_hash="unused",
+        role="customer",
+        is_active=True,
+    )
+    provider = User(
+        email="provider@example.test",
+        phone="08022222222",
+        password_hash="unused",
+        role="provider",
+        is_active=True,
+    )
     with factory() as db:
         db.add_all([admin, customer, provider])
         db.flush()
-        db.add_all([
-            AdminProfile(user_id=admin.id, display_name="Admin One"),
-            CustomerProfile(user_id=customer.id, display_name="Customer One", default_city="Port Harcourt", default_state="Rivers"),
-            ProviderProfile(user_id=provider.id, display_name="Provider One", headline="Plumbing", service_area_city="Port Harcourt", service_area_state="Rivers"),
-        ])
+        db.add_all(
+            [
+                AdminProfile(user_id=admin.id, display_name="Admin One"),
+                CustomerProfile(
+                    user_id=customer.id,
+                    display_name="Customer One",
+                    default_city="Port Harcourt",
+                    default_state="Rivers",
+                ),
+                ProviderProfile(
+                    user_id=provider.id,
+                    display_name="Provider One",
+                    headline="Plumbing",
+                    service_area_city="Port Harcourt",
+                    service_area_state="Rivers",
+                ),
+            ]
+        )
         category = ServiceCategory(slug="plumbing", name="Plumbing", is_active=True)
         db.add(category)
         db.commit()
-        ids = {"admin": admin.id, "customer": customer.id, "provider": provider.id, "category": category.id}
+        ids = {
+            "admin": admin.id,
+            "customer": customer.id,
+            "provider": provider.id,
+            "category": category.id,
+        }
 
     def override_session():
         with factory() as session:
@@ -56,8 +94,18 @@ def admin_client():
 
 
 def test_admin_role_is_required(admin_client):
-    client, ids, _, = admin_client
-    customer = User(id=ids["customer"], email="customer@example.test", password_hash="unused", role="customer", is_active=True)
+    (
+        client,
+        ids,
+        _,
+    ) = admin_client
+    customer = User(
+        id=ids["customer"],
+        email="customer@example.test",
+        password_hash="unused",
+        role="customer",
+        is_active=True,
+    )
     app.dependency_overrides[current_user] = lambda: customer
     response = client.get("/api/v1/admin/dashboard")
     assert response.status_code == 403
@@ -78,7 +126,11 @@ def test_customer_and_provider_management_is_persisted_and_audited(admin_client)
 
     with factory() as db:
         assert db.get(User, ids["customer"]).is_active is False
-        event = db.scalar(select(AdminAuditEvent).where(AdminAuditEvent.resource_id == str(ids["customer"])))
+        event = db.scalar(
+            select(AdminAuditEvent).where(
+                AdminAuditEvent.resource_id == str(ids["customer"])
+            )
+        )
         assert event.action == "CUSTOMER_ACCOUNT_STATUS_CHANGED"
         assert event.reason == "Repeated policy violations"
 
@@ -120,15 +172,24 @@ def test_admin_can_cancel_only_unassigned_jobs_and_declines_pending_bids(admin_c
     client, ids, factory = admin_client
     with factory() as db:
         job = Job(
-            customer_id=ids["customer"], category_id=ids["category"],
-            title="Repair a leaking tap", description="Tap is leaking under the sink.",
-            urgency="NORMAL", service_location="Rumuola, Port Harcourt",
-            budget_kobo=2500000, status="AWAITING_BIDS",
+            customer_id=ids["customer"],
+            category_id=ids["category"],
+            title="Repair a leaking tap",
+            description="Tap is leaking under the sink.",
+            urgency="NORMAL",
+            service_location="Rumuola, Port Harcourt",
+            budget_kobo=2500000,
+            status="AWAITING_BIDS",
         )
         db.add(job)
         db.flush()
-        bid = Bid(job_id=job.id, provider_id=ids["provider"], amount_kobo=2000000,
-                  message="I can repair this.", status="PENDING")
+        bid = Bid(
+            job_id=job.id,
+            provider_id=ids["provider"],
+            amount_kobo=2000000,
+            message="I can repair this.",
+            status="PENDING",
+        )
         db.add(bid)
         db.commit()
         job_id, bid_id = job.id, bid.id
@@ -147,7 +208,11 @@ def test_categories_are_created_updated_and_soft_deleted(admin_client):
     client, _, factory = admin_client
     created = client.post(
         "/api/v1/admin/categories",
-        json={"name": "Electrical", "slug": "electrical", "description": "Electrical repairs"},
+        json={
+            "name": "Electrical",
+            "slug": "electrical",
+            "description": "Electrical repairs",
+        },
     )
     assert created.status_code == 201
     category_id = created.json()["data"]["id"]
@@ -167,16 +232,25 @@ def test_settings_support_replies_and_audit_events_persist(admin_client):
     client, ids, factory = admin_client
     settings = client.patch(
         "/api/v1/admin/settings",
-        json={"settings": {"supportEmail": "support@example.test", "defaultRegion": "NG"}},
+        json={
+            "settings": {"supportEmail": "support@example.test", "defaultRegion": "NG"}
+        },
     )
     assert settings.status_code == 200
-    assert client.get("/api/v1/admin/settings").json()["data"]["settings"]["defaultRegion"] == "NG"
+    assert (
+        client.get("/api/v1/admin/settings").json()["data"]["settings"]["defaultRegion"]
+        == "NG"
+    )
 
     with factory() as db:
         case = SupportCase(
-            case_type="SUPPORT", subject="Unable to update profile",
-            summary="Customer cannot save profile changes.", category="Account access",
-            status="OPEN", priority="NORMAL", customer_id=ids["customer"],
+            case_type="SUPPORT",
+            subject="Unable to update profile",
+            summary="Customer cannot save profile changes.",
+            category="Account access",
+            status="OPEN",
+            priority="NORMAL",
+            customer_id=ids["customer"],
         )
         db.add(case)
         db.commit()
@@ -189,9 +263,16 @@ def test_settings_support_replies_and_audit_events_persist(admin_client):
     assert reply.status_code == 201
     assert reply.json()["data"]["sender"] == "Admin"
     with factory() as db:
-        message = db.scalar(select(SupportCaseMessage).where(SupportCaseMessage.case_id == case_id))
+        message = db.scalar(
+            select(SupportCaseMessage).where(SupportCaseMessage.case_id == case_id)
+        )
         assert message.body == "We are reviewing the profile update issue."
-        assert db.scalar(select(AdminSetting).where(AdminSetting.key == "platform")).value["defaultRegion"] == "NG"
+        assert (
+            db.scalar(select(AdminSetting).where(AdminSetting.key == "platform")).value[
+                "defaultRegion"
+            ]
+            == "NG"
+        )
         actions = {item.action for item in db.scalars(select(AdminAuditEvent))}
         assert "PLATFORM_SETTINGS_UPDATED" in actions
         assert "SUPPORT_REPLY_ADDED" in actions
@@ -200,12 +281,18 @@ def test_settings_support_replies_and_audit_events_persist(admin_client):
 def test_dashboard_analytics_and_audit_feed_use_database_records(admin_client):
     client, ids, factory = admin_client
     with factory() as db:
-        db.add(Job(
-            customer_id=ids["customer"], category_id=ids["category"],
-            title="Paint bedroom", description="Paint one bedroom.",
-            urgency="NORMAL", service_location="GRA, Port Harcourt",
-            budget_kobo=15000000, status="AWAITING_BIDS",
-        ))
+        db.add(
+            Job(
+                customer_id=ids["customer"],
+                category_id=ids["category"],
+                title="Paint bedroom",
+                description="Paint one bedroom.",
+                urgency="NORMAL",
+                service_location="GRA, Port Harcourt",
+                budget_kobo=15000000,
+                status="AWAITING_BIDS",
+            )
+        )
         db.commit()
     dashboard = client.get("/api/v1/admin/dashboard")
     assert dashboard.status_code == 200
@@ -215,5 +302,7 @@ def test_dashboard_analytics_and_audit_feed_use_database_records(admin_client):
     report = client.get("/api/v1/admin/analytics", params={"days": 7})
     assert report.status_code == 200
     assert report.json()["data"]["estimatedRequestedBudgetKobo"] == 15000000
-    assert report.json()["data"]["budgetMetric"] == "customer_requested_budget_not_revenue"
+    assert (
+        report.json()["data"]["budgetMetric"] == "customer_requested_budget_not_revenue"
+    )
     assert client.get("/api/v1/admin/audit-events").status_code == 200

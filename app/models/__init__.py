@@ -1,4 +1,10 @@
-from app.models.admin import AdminAuditEvent, AdminSetting, ProviderVerification, SupportCase, SupportCaseMessage
+from app.models.admin import (
+    AdminAuditEvent,
+    AdminSetting,
+    ProviderVerification,
+    SupportCase,
+    SupportCaseMessage,
+)
 from app.models.auth import AuthSession, AuthToken
 from app.models.customer import Bid, Favorite, Job
 from app.models.profile import AdminProfile, CustomerProfile, ProviderProfile
