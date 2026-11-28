@@ -41,7 +41,11 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
         sa.CheckConstraint("case_type IN ('DISPUTE', 'SUPPORT')", name="ck_admin_case_type"),
-        sa.CheckConstraint("status IN ('OPEN', 'UNDER_REVIEW', 'WAITING_CUSTOMER', 'WAITING_PROVIDER', 'RESOLVED', 'CLOSED')", name="ck_admin_case_status"),
+        sa.CheckConstraint(
+            "status IN ('OPEN', 'UNDER_REVIEW', 'WAITING_CUSTOMER', "
+            "'WAITING_PROVIDER', 'RESOLVED', 'CLOSED')",
+            name="ck_admin_case_status",
+        ),
         sa.CheckConstraint("priority IN ('LOW', 'NORMAL', 'HIGH', 'URGENT')", name="ck_admin_case_priority"),
     )
     op.create_index("ix_admin_cases_type_status", "admin_support_cases", ["case_type", "status"])
