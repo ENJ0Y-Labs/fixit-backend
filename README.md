@@ -100,7 +100,7 @@ pytest -q
 
 Profile rows use `user_id` as both primary key and foreign key. Deleting a user cascades to their profile and owned records. Customer job, bid, and favorite ownership is enforced by the API and database constraints. Money is stored as integer kobo.
 
-Canonical roles are `customer`, `provider`, and `admin`. Authentication, public marketplace, service catalogue, customer APIs, and the provider profile/services/availability/job discovery/bidding/progress/earnings-summary APIs are implemented. Payment processing, payouts, withdrawals, messaging, and admin workflows are not part of the provider phase.
+Canonical roles are `customer`, `provider`, and `admin`. Authentication, public marketplace, service catalogue, customer APIs, provider APIs, and admin operations are implemented. Admin APIs cover dashboard/analytics, customer/provider account administration, verification decisions, job oversight, disputes/support case operations, categories, settings, and audit history. Payment processing, payouts, withdrawals, messaging, document storage, and support-case intake remain unavailable.
 
 ## Project structure
 
