@@ -13,7 +13,7 @@ from app.models.admin import (
     SupportCaseMessage,
 )
 from app.models.customer import Bid, Job
-from app.models.profile import AdminProfile, CustomerProfile, ProviderProfile
+from app.models.profile import CustomerProfile, ProviderProfile
 from app.models.service_category import ServiceCategory
 from app.models.user import User
 
@@ -263,21 +263,17 @@ def update_job(db: Session, actor: User, job_id: uuid.UUID, reason: str, request
     return get_job(db, job.id)
 
 
-def _case_payload(case: SupportCase) -> dict:
-    def participant(user_id):
-        if not user_id:
-            return None
-        user = case._session.get(User, user_id) if hasattr(case, "_session") else None
-        return {"id": str(user_id), "name": (
-            user.customer_profile.display_name if user and user.customer_profile else
-            user.provider_profile.display_name if user and user.provider_profile else None
-        )} if user else {"id": str(user_id)}
+def _case_payload(db: Session, case: SupportCase) -> dict:
+    customer = db.get(User, case.customer_id) if case.customer_id else None
+    provider = db.get(User, case.provider_id) if case.provider_id else None
     return {
         "id": str(case.id), "type": case.case_type.title(), "subject": case.subject,
         "summary": case.summary, "category": case.category, "status": case.status,
         "priority": case.priority, "jobId": str(case.job_id) if case.job_id else None,
         "customerId": str(case.customer_id) if case.customer_id else None,
+        "customer": customer.customer_profile.display_name if customer and customer.customer_profile else None,
         "providerId": str(case.provider_id) if case.provider_id else None,
+        "provider": provider.provider_profile.display_name if provider and provider.provider_profile else None,
         "assignedTo": str(case.assigned_admin_id) if case.assigned_admin_id else "Unassigned",
         "createdAt": _stamp(case.created_at), "updatedAt": _stamp(case.updated_at),
         "messages": [{"id": str(m.id), "sender": m.sender_label, "body": m.body,
@@ -300,7 +296,7 @@ def list_cases(db: Session, case_type: str, *, search: str | None, status: str |
     statement = statement.order_by(SupportCase.created_at.desc(), SupportCase.id.desc())
     total = db.scalar(select(func.count()).select_from(statement.subquery())) or 0
     rows, next_cursor = _page(statement, limit=limit, cursor=cursor)
-    return {"items": [_case_payload(item) for item in rows], "total": total, "nextCursor": next_cursor}
+    return {"items": [_case_payload(db, item) for item in rows], "total": total, "nextCursor": next_cursor}
 
 
 def get_case(db: Session, case_id: uuid.UUID, case_type: str) -> dict:
@@ -309,7 +305,7 @@ def get_case(db: Session, case_id: uuid.UUID, case_type: str) -> dict:
     ))
     if not case:
         raise _error(404, "CASE_NOT_FOUND", "Case was not found.")
-    return _case_payload(case)
+    return _case_payload(db, case)
 
 
 def update_case(db: Session, actor: User, case_id: uuid.UUID, case_type: str,
@@ -468,9 +464,11 @@ def dashboard(db: Session) -> dict:
     active_customers = db.scalar(select(func.count(User.id)).where(User.role == "customer", User.is_active.is_(True))) or 0
     active_providers = db.scalar(select(func.count(User.id)).where(User.role == "provider", User.is_active.is_(True))) or 0
     jobs = db.scalar(select(func.count(Job.id))) or 0
-    pending_verifications = db.scalar(select(func.count(ProviderVerification.provider_id)).where(
-        ProviderVerification.status.in_(["PENDING_REVIEW", "NEEDS_INFORMATION"])
-    )) or 0
+    pending_verifications = db.scalar(
+        select(func.count(ProviderProfile.user_id))
+        .outerjoin(ProviderVerification, ProviderVerification.provider_id == ProviderProfile.user_id)
+        .where(func.coalesce(ProviderVerification.status, "PENDING_REVIEW").in_(["PENDING_REVIEW", "NEEDS_INFORMATION"]))
+    ) or 0
     open_cases = db.scalar(select(func.count(SupportCase.id)).where(
         SupportCase.status.in_(["OPEN", "UNDER_REVIEW", "WAITING_CUSTOMER", "WAITING_PROVIDER"])
     )) or 0
