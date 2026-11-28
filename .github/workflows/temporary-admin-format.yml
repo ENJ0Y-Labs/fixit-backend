@@ -1,0 +1,35 @@
+name: Temporary admin formatting
+
+on:
+  push:
+    branches:
+      - feat/phase-6-admin-functionality
+
+permissions:
+  contents: write
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/phase-6-admin-functionality
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Ruff
+        run: python -m pip install ruff
+      - name: Format and apply safe lint fixes
+        run: |
+          ruff format .
+          ruff check --fix .
+      - name: Commit formatter changes
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .
+            git commit -m "style(admin): apply Ruff formatting"
+            git push origin HEAD:feat/phase-6-admin-functionality
+          fi
