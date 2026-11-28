@@ -1,3 +1,4 @@
+from app.models.admin import AdminAuditEvent, AdminSetting, ProviderVerification, SupportCase, SupportCaseMessage
 from app.models.auth import AuthSession, AuthToken
 from app.models.customer import Bid, Favorite, Job
 from app.models.profile import AdminProfile, CustomerProfile, ProviderProfile
@@ -7,7 +8,9 @@ from app.models.service_category import ServiceCategory
 from app.models.user import User
 
 __all__ = [
+    "AdminAuditEvent",
     "AdminProfile",
+    "AdminSetting",
     "AuthSession",
     "AuthToken",
     "Bid",
@@ -15,10 +18,13 @@ __all__ = [
     "Favorite",
     "Job",
     "ProviderAvailability",
+    "ProviderVerification",
     "ProviderAvailabilityDay",
     "ProviderProfile",
     "ProviderService",
     "Service",
     "ServiceCategory",
+    "SupportCase",
+    "SupportCaseMessage",
     "User",
 ]
