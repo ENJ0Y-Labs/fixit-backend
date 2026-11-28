@@ -1,8 +1,11 @@
+import base64
+import binascii
 import uuid
 from datetime import UTC, datetime, timedelta
 
 from fastapi import HTTPException
 from sqlalchemy import func, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, joinedload
 
 from app.models.admin import (
@@ -40,13 +43,25 @@ def _audit(
 
 def _page(query, *, limit: int, cursor: str | None):
     try:
-        offset = max(0, int(cursor or "0"))
-    except ValueError as exc:
-        raise _error(422, "CURSOR_INVALID", "The pagination cursor is invalid.") from exc
+        decoded = (
+            base64.urlsafe_b64decode(cursor + "=" * (-len(cursor) % 4)).decode()
+            if cursor
+            else "0"
+        )
+        offset = int(decoded)
+        if offset < 0:
+            raise ValueError
+    except (ValueError, binascii.Error, UnicodeDecodeError) as exc:
+        raise _error(
+            422, "CURSOR_INVALID", "The pagination cursor is invalid."
+        ) from exc
     rows = list(query.offset(offset).limit(limit + 1))
     more = len(rows) > limit
     items = rows[:limit]
-    return items, str(offset + limit) if more else None
+    return items, (
+        base64.urlsafe_b64encode(str(offset + limit).encode()).decode().rstrip("=")
+        if more else None
+    )
 
 
 def _account_payload(user: User, profile, jobs: int) -> dict:
@@ -383,14 +398,18 @@ def create_category(db: Session, actor: User, payload: dict, request) -> dict:
         sort_order=payload.get("sort_order", 0), is_active=True,
     )
     db.add(category)
-    db.flush()
-    _audit(db, actor, request, "CATEGORY_CREATED", "category", str(category.id),
-           None, {"name": category.name, "slug": category.slug})
     try:
+        db.flush()
+        _audit(
+            db, actor, request, "CATEGORY_CREATED", "category", str(category.id),
+            None, {"name": category.name, "slug": category.slug}
+        )
         db.commit()
-    except Exception as exc:
+    except IntegrityError as exc:
         db.rollback()
-        raise _error(409, "CATEGORY_CONFLICT", "A category with this slug already exists.") from exc
+        raise _error(
+            409, "CATEGORY_CONFLICT", "A category with this slug already exists."
+        ) from exc
     db.refresh(category)
     return {"id": str(category.id), "name": category.name, "slug": category.slug,
             "description": category.description, "parentId": str(category.parent_id) if category.parent_id else None,
@@ -418,6 +437,17 @@ def update_category(db: Session, actor: User, category_id: uuid.UUID,
             raise _error(422, "CATEGORY_PARENT_INVALID", "A category cannot be its own parent.")
         if parent_id and not db.get(ServiceCategory, parent_id):
             raise _error(422, "CATEGORY_PARENT_INVALID", "Parent category was not found.")
+        ancestor = db.get(ServiceCategory, parent_id) if parent_id else None
+        while ancestor:
+            if ancestor.id == category.id:
+                raise _error(
+                    422, "CATEGORY_PARENT_INVALID",
+                    "Category hierarchy cannot contain a cycle."
+                )
+            ancestor = (
+                db.get(ServiceCategory, ancestor.parent_id)
+                if ancestor.parent_id else None
+            )
         category.parent_id = parent_id
     after = {"name": category.name, "slug": category.slug, "isActive": category.is_active}
     _audit(db, actor, request, "CATEGORY_UPDATED", "category", str(category.id), before, after)
