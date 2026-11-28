@@ -43,7 +43,7 @@ def admin_customers(
     db: Session = Depends(get_db_session),
 ):
     return {"data": service.list_accounts(
-        db, "customer", search=search, status=status, limit=limit, cursor=cursor
+        db, "customer", search=search, status=status, verification=None, limit=limit, cursor=cursor
     )}
 
 
@@ -74,13 +74,8 @@ def admin_providers(
     db: Session = Depends(get_db_session),
 ):
     data = service.list_accounts(
-        db, "provider", search=search, status=status, limit=limit, cursor=cursor
+        db, "provider", search=search, status=status, verification=verification, limit=limit, cursor=cursor
     )
-    if verification:
-        data["items"] = [
-            item for item in data["items"]
-            if item["verification"] == verification.upper()
-        ]
     return {"data": data}
 
 
