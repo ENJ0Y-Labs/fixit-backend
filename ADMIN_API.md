@@ -14,7 +14,7 @@ All routes are prefixed with `/api/v1`. Admin endpoints require an authenticated
 
 Success responses use `{"data": ...}`. Lists return `{"data":{"items":[],"total":0,"nextCursor":null}}`.
 
-List endpoints accept `limit` (bounded to 1–100) and opaque `cursor`. The current cursor encodes an offset; clients must treat it as an opaque string and not construct it.
+List endpoints accept `limit` (bounded to 1–100) and opaque `cursor`. The current cursor encodes an offset; clients must treat it as an opaque string and not construct it. Changing a filter starts a new pagination sequence, so clients should clear the previous cursor.
 
 Errors use FastAPI's `detail` object with stable `code` and `message` fields. Common statuses are 401 unauthenticated, 403 forbidden, 404 unavailable resource, 409 state conflict, and 422 invalid input.
 
