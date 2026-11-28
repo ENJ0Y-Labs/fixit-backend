@@ -1,3 +1,4 @@
+import uuid
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
@@ -54,7 +55,7 @@ class CategoryCreate(BaseModel):
     name: str = Field(min_length=2, max_length=120)
     slug: str = Field(min_length=2, max_length=120, pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
     description: str | None = Field(default=None, max_length=2000)
-    parent_id: str | None = Field(default=None, alias="parentId")
+    parent_id: uuid.UUID | None = Field(default=None, alias="parentId")
     sort_order: int = Field(default=0, alias="sortOrder", ge=0, le=100000)
 
     model_config = ConfigDict(populate_by_name=True)
