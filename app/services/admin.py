@@ -68,7 +68,7 @@ def _account_payload(user: User, profile, jobs: int) -> dict:
 
 
 def list_accounts(db: Session, role: str, *, search: str | None, status: str | None,
-                  limit: int, cursor: str | None):
+                  verification: str | None, limit: int, cursor: str | None):
     profile_model = CustomerProfile if role == "customer" else ProviderProfile
     statement = select(User, profile_model).outerjoin(
         profile_model, profile_model.user_id == User.id
@@ -80,9 +80,15 @@ def list_accounts(db: Session, role: str, *, search: str | None, status: str | N
             profile_model.display_name.ilike(term),
         ))
     if status:
-        active = status.strip().lower() in {"active", "true", "enabled"}
-        if status.strip().lower() in {"active", "suspended", "inactive", "true", "false", "enabled", "disabled"}:
-            statement = statement.where(User.is_active.is_(active))
+        normalized_status = status.strip().lower()
+        if normalized_status not in {"active", "suspended", "inactive", "true", "false", "enabled", "disabled"}:
+            raise _error(422, "ACCOUNT_STATUS_INVALID", "Choose active or suspended.")
+        active = normalized_status in {"active", "true", "enabled"}
+        statement = statement.where(User.is_active.is_(active))
+    if role == "provider" and verification:
+        statement = statement.outerjoin(
+            ProviderVerification, ProviderVerification.provider_id == User.id
+        ).where(func.coalesce(ProviderVerification.status, "PENDING_REVIEW") == verification.upper())
     statement = statement.order_by(User.created_at.desc(), User.id.desc())
     total = db.scalar(select(func.count()).select_from(statement.subquery())) or 0
     rows, next_cursor = _page(statement, limit=limit, cursor=cursor)
@@ -368,7 +374,7 @@ def list_categories(db: Session, *, search: str | None, active: bool | None,
 
 
 def create_category(db: Session, actor: User, payload: dict, request) -> dict:
-    parent_id = uuid.UUID(payload["parent_id"]) if payload.get("parent_id") else None
+    parent_id = payload.get("parent_id")
     if parent_id and not db.get(ServiceCategory, parent_id):
         raise _error(422, "PARENT_CATEGORY_INVALID", "Parent category was not found.")
     category = ServiceCategory(
@@ -407,7 +413,7 @@ def update_category(db: Session, actor: User, category_id: uuid.UUID,
                 value = value.strip()
             setattr(category, field, value)
     if "parent_id" in changes:
-        parent_id = uuid.UUID(changes["parent_id"]) if changes["parent_id"] else None
+        parent_id = changes["parent_id"]
         if parent_id == category.id:
             raise _error(422, "CATEGORY_PARENT_INVALID", "A category cannot be its own parent.")
         if parent_id and not db.get(ServiceCategory, parent_id):
