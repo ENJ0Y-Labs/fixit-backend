@@ -25,6 +25,7 @@ from app.services.customer import (
     update_customer_job,
     update_customer_profile,
 )
+from app.services.notifications import create_notification
 from app.services.payments import UnconfiguredPaymentGateway
 
 router = APIRouter(prefix="/customer/me", tags=["Customer"])
@@ -138,6 +139,16 @@ def post_accept_customer_bid(
 ):
     _csrf(request, db, user)
     job = accept_customer_bid(db, user.id, job_id, bid_id)
+    provider = db.get(User, job.accepted_provider_id) if job.accepted_provider_id else None
+    if provider:
+        create_notification(
+            db,
+            provider,
+            event_type="BID_ACCEPTED",
+            title="Your bid was accepted",
+            body=f"Your bid for “{job.title}” was accepted.",
+            resource_url=f"/jobs/{job.id}",
+        )
     return {"data": serialize_job(job)}
 
 
