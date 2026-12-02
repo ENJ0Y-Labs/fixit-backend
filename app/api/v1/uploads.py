@@ -12,12 +12,14 @@ from fastapi import (
     UploadFile,
 )
 from fastapi.responses import FileResponse
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.v1.auth import _require_csrf, current_user
 from app.core.config import get_settings
 from app.db.session import get_db_session
 from app.models.user import User
+from app.services.notifications import create_notification
 from app.services.uploads import (
     create_upload,
     get_public_provider_avatar,
@@ -61,6 +63,19 @@ async def post_upload(
         content=bytes(content),
         job_id=job_id,
     )
+    if purpose == "PROVIDER_DOCUMENT":
+        admins = db.scalars(
+            select(User).where(User.role == "admin", User.is_active.is_(True))
+        )
+        for admin in admins:
+            create_notification(
+                db,
+                admin,
+                event_type="PROVIDER_DOCUMENT_UPLOADED",
+                title="Provider document uploaded",
+                body=f"A provider uploaded {record.original_filename} for verification.",
+                resource_url=f"/providers/{user.id}/verification",
+            )
     return {
         "data": {
             "id": str(record.id),
