@@ -3,7 +3,7 @@ import uuid
 from datetime import UTC, datetime
 
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -65,7 +65,11 @@ def list_notifications(db: Session, recipient_id: uuid.UUID, *, limit: int = 30)
             .limit(limit)
         )
     )
-    unread_count = sum(item.read_at is None for item in items)
+    unread_count = db.scalar(
+        select(func.count(Notification.id)).where(
+            Notification.recipient_id == recipient_id, Notification.read_at.is_(None)
+        )
+    ) or 0
     return {
         "items": [serialize_notification(item) for item in items],
         "unreadCount": unread_count,
