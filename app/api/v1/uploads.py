@@ -66,9 +66,7 @@ async def post_upload(
     if purpose == "PROVIDER_DOCUMENT":
         admins = list(
             db.scalars(
-                select(User).where(
-                    User.role == "admin", User.is_active.is_(True)
-                )
+                select(User).where(User.role == "admin", User.is_active.is_(True))
             )
         )
         for admin in admins:
