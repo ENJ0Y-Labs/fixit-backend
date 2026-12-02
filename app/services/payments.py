@@ -6,20 +6,37 @@ from fastapi import HTTPException
 class PaymentGateway(Protocol):
     """Provider boundary for a future approved payment integration."""
 
-    def initialize_payment(self, *, reference: str, amount_kobo: int, email: str) -> dict:
+    def initialize_payment(
+        self,
+        *,
+        reference: str,
+        amount_kobo: int,
+        email: str,
+    ) -> dict:
         ...
 
     def verify_payment(self, *, reference: str) -> dict:
         ...
 
-    def verify_webhook(self, *, payload: bytes, signature: str | None) -> bool:
+    def verify_webhook(
+        self,
+        *,
+        payload: bytes,
+        signature: str | None,
+    ) -> bool:
         ...
 
 
 class UnconfiguredPaymentGateway:
     """Fail closed until a gateway and payment lifecycle are explicitly approved."""
 
-    def initialize_payment(self, *, reference: str, amount_kobo: int, email: str) -> dict:
+    def initialize_payment(
+        self,
+        *,
+        reference: str,
+        amount_kobo: int,
+        email: str,
+    ) -> dict:
         raise HTTPException(
             status_code=503,
             detail={
@@ -37,5 +54,10 @@ class UnconfiguredPaymentGateway:
             },
         )
 
-    def verify_webhook(self, *, payload: bytes, signature: str | None) -> bool:
+    def verify_webhook(
+        self,
+        *,
+        payload: bytes,
+        signature: str | None,
+    ) -> bool:
         return False
