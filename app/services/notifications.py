@@ -49,7 +49,9 @@ def create_notification(
         db.refresh(notification)
     except SQLAlchemyError:
         db.rollback()
-        logger.exception("Could not persist notification for recipient %s", recipient.id)
+        logger.exception(
+            "Could not persist notification for recipient %s", recipient.id
+        )
         return None
 
     if status == "PENDING":
