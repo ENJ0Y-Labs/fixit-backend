@@ -1,6 +1,3 @@
-import uuid
-from datetime import date, time
-
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
@@ -86,12 +83,7 @@ def review_clients():
 
     app.dependency_overrides[get_db_session] = override_session
 
-    def client_for(user):
-        app.dependency_overrides[current_user] = lambda: user
-        return TestClient(app)
-
-    with client_for(customer) as customer_client, client_for(provider) as provider_client:
-        yield customer_client, provider_client, ids, factory
+    yield customer, provider, ids, factory
 
     app.dependency_overrides.clear()
     Base.metadata.drop_all(engine)
