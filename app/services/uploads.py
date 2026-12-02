@@ -225,9 +225,7 @@ def list_uploads_for_user(
     job_id: uuid.UUID | None = None,
     purpose: str | None = None,
 ) -> list[Upload]:
-    statement = select(Upload).order_by(
-        Upload.created_at.desc(), Upload.id.desc()
-    )
+    statement = select(Upload).order_by(Upload.created_at.desc(), Upload.id.desc())
     if job_id:
         job = db.get(Job, job_id)
         if not job:
