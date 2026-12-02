@@ -36,9 +36,24 @@ def upgrade() -> None:
         ),
         sa.Column("rating", sa.SmallInteger(), nullable=False),
         sa.Column("comment", sa.Text()),
-        sa.Column("is_anonymous", sa.Boolean(), nullable=False, server_default=sa.false()),
-        sa.Column("created_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
-        sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False, server_default=sa.func.now()),
+        sa.Column(
+            "is_anonymous",
+            sa.Boolean(),
+            nullable=False,
+            server_default=sa.false(),
+        ),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.func.now(),
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            nullable=False,
+            server_default=sa.func.now(),
+        ),
         sa.CheckConstraint("rating BETWEEN 1 AND 5", name="ck_reviews_rating"),
         sa.UniqueConstraint("job_id", name="uq_reviews_job"),
     )
