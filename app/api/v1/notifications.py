@@ -42,11 +42,7 @@ def patch_customer_notification(
     db: Session = Depends(get_db_session),
 ):
     _csrf(request, db, user)
-    return {
-        "data": mark_notification_read(
-            db, user.id, notification_id, payload.read
-        )
-    }
+    return {"data": mark_notification_read(db, user.id, notification_id, payload.read)}
 
 
 @provider_router.get("")
