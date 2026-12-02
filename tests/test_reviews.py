@@ -1,4 +1,5 @@
 import pytest
+from contextlib import contextmanager
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
@@ -90,68 +91,82 @@ def review_clients():
     engine.dispose()
 
 
+@contextmanager
+def as_client(user):
+    app.dependency_overrides[current_user] = lambda: user
+    with TestClient(app) as client:
+        yield client
+
+
 def test_customer_can_review_only_their_completed_job(review_clients):
-    customer, provider, ids, factory = review_clients
-    response = customer.post(
+    customer_user, provider_user, ids, factory = review_clients
+    with as_client(customer_user) as customer:
+        response = customer.post(
         f"/api/v1/customer/me/jobs/{ids['completed_job']}/review",
         json={"rating": 5, "comment": "Excellent work.", "anonymous": False},
     )
-    assert response.status_code == 201
-    data = response.json()["data"]
-    assert data["rating"] == 5
-    assert data["customerName"] == "Customer One"
+        assert response.status_code == 201
+        data = response.json()["data"]
+        assert data["rating"] == 5
+        assert data["customerName"] == "Customer One"
 
-    duplicate = customer.post(
+        duplicate = customer.post(
         f"/api/v1/customer/me/jobs/{ids['completed_job']}/review",
         json={"rating": 4},
     )
-    assert duplicate.status_code == 409
-    assert duplicate.json()["detail"]["code"] == "REVIEW_ALREADY_SUBMITTED"
+        assert duplicate.status_code == 409
+        assert duplicate.json()["detail"]["code"] == "REVIEW_ALREADY_SUBMITTED"
 
-    summary = provider.get("/api/v1/provider/me/reviews").json()["data"]
-    assert summary["summary"] == {"averageRating": 5.0, "count": 1}
-    assert summary["items"][0]["jobId"] == str(ids["completed_job"])
+    with as_client(provider_user) as provider:
+        summary = provider.get("/api/v1/provider/me/reviews").json()["data"]
+        assert summary["summary"] == {"averageRating": 5.0, "count": 1}
+        assert summary["items"][0]["jobId"] == str(ids["completed_job"])
 
 
 def test_anonymous_review_hides_customer_display_name(review_clients):
-    customer, provider, ids, _ = review_clients
-    response = customer.post(
+    customer_user, provider_user, ids, _ = review_clients
+    with as_client(customer_user) as customer:
+        response = customer.post(
         f"/api/v1/customer/me/jobs/{ids['completed_job']}/review",
         json={"rating": 4, "anonymous": True},
     )
-    assert response.status_code == 201
-    public = provider.get("/api/v1/provider/me/reviews").json()["data"]["items"][0]
-    assert public["customerName"] == "Anonymous customer"
-    assert public["anonymous"] is True
+        assert response.status_code == 201
+    with as_client(provider_user) as provider:
+        public = provider.get("/api/v1/provider/me/reviews").json()["data"]["items"][0]
+        assert public["customerName"] == "Anonymous customer"
+        assert public["anonymous"] is True
 
 
 @pytest.mark.parametrize("rating", [0, 6, -1])
 def test_review_rating_must_be_between_one_and_five(review_clients, rating):
-    customer, _, ids, _ = review_clients
-    response = customer.post(
+    customer_user, _, ids, _ = review_clients
+    with as_client(customer_user) as customer:
+        response = customer.post(
         f"/api/v1/customer/me/jobs/{ids['completed_job']}/review",
         json={"rating": rating},
     )
-    assert response.status_code == 422
+        assert response.status_code == 422
 
 
 def test_review_rejected_before_job_completion(review_clients):
-    customer, _, ids, _ = review_clients
-    response = customer.post(
+    customer_user, _, ids, _ = review_clients
+    with as_client(customer_user) as customer:
+        response = customer.post(
         f"/api/v1/customer/me/jobs/{ids['in_progress_job']}/review",
         json={"rating": 5},
     )
-    assert response.status_code == 409
-    assert response.json()["detail"]["code"] == "REVIEW_NOT_AVAILABLE"
+        assert response.status_code == 409
+        assert response.json()["detail"]["code"] == "REVIEW_NOT_AVAILABLE"
 
 
 def test_payment_intent_fails_closed_without_creating_transaction(review_clients):
-    customer, _, ids, factory = review_clients
-    response = customer.post(
+    customer_user, _, ids, factory = review_clients
+    with as_client(customer_user) as customer:
+        response = customer.post(
         f"/api/v1/customer/me/jobs/{ids['completed_job']}/payment-intents",
         json={},
     )
-    assert response.status_code == 503
-    assert response.json()["detail"]["code"] == "PAYMENT_PROVIDER_UNCONFIGURED"
+        assert response.status_code == 503
+        assert response.json()["detail"]["code"] == "PAYMENT_PROVIDER_UNCONFIGURED"
     with factory() as db:
         assert db.scalar(select(Review).where(Review.job_id == ids["completed_job"])) is None
