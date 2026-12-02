@@ -15,8 +15,7 @@ class PaymentGateway(Protocol):
     ) -> dict:
         ...
 
-    def verify_payment(self, *, reference: str) -> dict:
-        ...
+    def verify_payment(self, *, reference: str) -> dict: ...
 
     def verify_webhook(
         self,
