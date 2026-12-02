@@ -56,10 +56,12 @@ def patch_customer_profile(
     db: Session = Depends(get_db_session),
 ):
     _csrf(request, db, user)
-    profile = update_customer_profile(db, user, payload.model_dump(exclude_unset=True))
-    customer_profile = db.get(CustomerProfile, user.id)
-    profile["avatarUrl"] = customer_profile.avatar_url if customer_profile else None
-    return {"data": profile}
+    profile_data = update_customer_profile(
+        db, user, payload.model_dump(exclude_unset=True)
+    )
+    profile = db.get(CustomerProfile, user.id)
+    profile_data["avatarUrl"] = profile.avatar_url if profile else None
+    return {"data": profile_data}
 
 
 @router.get("/jobs")
@@ -145,8 +147,12 @@ def post_accept_customer_bid(
 ):
     _csrf(request, db, user)
     job = accept_customer_bid(db, user.id, job_id, bid_id)
-    provider = db.get(User, job.accepted_provider_id) if job.accepted_provider_id else None
-    if provider:
+    provider = (
+        db.get(User, job.accepted_provider_id)
+        if job.accepted_provider_id
+        else None
+    )
+    if provider and provider.is_active:
         create_notification(
             db,
             provider,
