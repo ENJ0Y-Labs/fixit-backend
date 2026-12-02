@@ -20,6 +20,7 @@ from app.services.marketplace import (
     serialize_provider,
     serialize_service,
 )
+from app.services.reviews import list_public_provider_reviews
 
 router = APIRouter(prefix="/public", tags=["Public marketplace"])
 
@@ -98,6 +99,21 @@ def get_providers(
             "nextCursor": next_cursor,
         }
     }
+
+
+@router.get("/providers/{provider_id}/reviews")
+def get_provider_reviews(
+    provider_id: uuid.UUID,
+    limit: int = Query(default=20, ge=1, le=100),
+    db: Session = Depends(get_db_session),
+) -> dict:
+    result = list_public_provider_reviews(db, provider_id, limit=limit)
+    if result is None:
+        raise HTTPException(
+            status_code=404,
+            detail={"code": "PROVIDER_NOT_FOUND", "message": "Provider was not found."},
+        )
+    return {"data": result}
 
 
 @router.get("/providers/{provider_id}", response_model=PublicProviderDetailEnvelope)

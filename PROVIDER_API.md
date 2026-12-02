@@ -80,6 +80,23 @@ The current customer acceptance flow moves the selected job directly to `IN_PROG
 
 The server checks ownership, current state, and the expected update timestamp while locking the job. A stale timestamp returns 409. The response includes the persisted job and allowed transitions.
 
+## Reviews
+
+- `GET /provider/me/reviews?limit=50`
+
+Returns the authenticated provider's review items and summary:
+
+```json
+{
+  "data": {
+    "items": [],
+    "summary": { "averageRating": null, "count": 0 }
+  }
+}
+```
+
+Only reviews for completed jobs are created. Anonymous reviews do not expose the customer's display name. Public reviews are also available at `GET /public/providers/{providerId}/reviews?limit=20`.
+
 ## Earnings
 
 - `GET /provider/me/earnings?limit=50`
@@ -88,4 +105,4 @@ The endpoint reports pending bids as `estimated` amounts and accepted jobs as `a
 
 ## Excluded
 
-In-app messaging is excluded by the frontend product rules. Payment collection, payout setup, bank-account management, and withdrawals require a separately approved payment-provider design and are not implemented by this API.
+In-app messaging is excluded by the frontend product rules. Payment collection, provider earnings settlement, payout setup, bank-account management, and withdrawals remain unavailable. The gateway interface is intentionally fail-closed until the gateway, collection timing, escrow/release model, commission, and refund rules are approved.

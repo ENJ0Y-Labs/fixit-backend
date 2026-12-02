@@ -25,6 +25,7 @@ from app.services.customer import (
     update_customer_job,
     update_customer_profile,
 )
+from app.services.payments import UnconfiguredPaymentGateway
 
 router = APIRouter(prefix="/customer/me", tags=["Customer"])
 CustomerUser = Annotated[User, Depends(require_role("customer"))]
@@ -138,6 +139,25 @@ def post_accept_customer_bid(
     _csrf(request, db, user)
     job = accept_customer_bid(db, user.id, job_id, bid_id)
     return {"data": serialize_job(job)}
+
+
+@router.post("/jobs/{job_id}/payment-intents", status_code=201)
+def post_payment_intent(
+    job_id: uuid.UUID,
+    request: Request,
+    user: CustomerUser,
+    db: Session = Depends(get_db_session),
+):
+    _csrf(request, db, user)
+    job = get_customer_job(db, user.id, job_id)
+    gateway = UnconfiguredPaymentGateway()
+    return {
+        "data": gateway.initialize_payment(
+            reference=str(job.id),
+            amount_kobo=job.agreed_price_kobo or 0,
+            email=user.email,
+        )
+    }
 
 
 @router.get("/favorites")
