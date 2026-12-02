@@ -151,11 +151,13 @@ def post_payment_intent(
     _csrf(request, db, user)
     job = get_customer_job(db, user.id, job_id)
     gateway = UnconfiguredPaymentGateway()
-    return {"data": gateway.initialize_payment(
-        reference=str(job.id),
-        amount_kobo=job.agreed_price_kobo or 0,
-        email=user.email,
-    )}
+    return {
+        "data": gateway.initialize_payment(
+            reference=str(job.id),
+            amount_kobo=job.agreed_price_kobo or 0,
+            email=user.email,
+        )
+    }
 
 
 @router.get("/favorites")
