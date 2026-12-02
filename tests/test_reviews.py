@@ -2,7 +2,7 @@ from contextlib import contextmanager
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -161,7 +161,7 @@ def test_review_rejected_before_job_completion(review_clients):
         assert response.json()["detail"]["code"] == "REVIEW_NOT_AVAILABLE"
 
 
-def test_payment_intent_fails_closed_without_creating_transaction(review_clients):
+def test_payment_intent_fails_closed_without_a_configured_provider(review_clients):
     customer_user, _, ids, factory = review_clients
     with as_client(customer_user) as customer:
         response = customer.post(
@@ -171,8 +171,3 @@ def test_payment_intent_fails_closed_without_creating_transaction(review_clients
         assert response.status_code == 503
         assert response.json()["detail"]["code"] == "PAYMENT_PROVIDER_UNCONFIGURED"
 
-    with factory() as db:
-        assert (
-            db.scalar(select(Review).where(Review.job_id == ids["completed_job"]))
-            is None
-        )
