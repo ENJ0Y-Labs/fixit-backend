@@ -66,7 +66,7 @@ def _issue_session(db: Session, user: User, response: Response) -> dict:
         raw,
         httponly=True,
         secure=settings.cookie_secure,
-        samesite="lax",
+        samesite=settings.cookie_samesite,
         max_age=settings.session_ttl_hours * 3600,
         path="/",
     )
@@ -75,7 +75,7 @@ def _issue_session(db: Session, user: User, response: Response) -> dict:
         csrf,
         httponly=False,
         secure=settings.cookie_secure,
-        samesite="lax",
+        samesite=settings.cookie_samesite,
         max_age=settings.session_ttl_hours * 3600,
         path="/",
     )
