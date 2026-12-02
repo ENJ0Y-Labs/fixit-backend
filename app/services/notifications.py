@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 from fastapi import HTTPException
 from sqlalchemy import func, select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -23,7 +24,7 @@ def create_notification(
     body: str,
     resource_url: str | None = None,
     email: bool = True,
-) -> Notification:
+) -> Notification | None:
     settings = get_settings()
     status = "NOT_REQUESTED"
     if email:
@@ -43,8 +44,13 @@ def create_notification(
         email_status=status,
     )
     db.add(notification)
-    db.commit()
-    db.refresh(notification)
+    try:
+        db.commit()
+        db.refresh(notification)
+    except SQLAlchemyError:
+        db.rollback()
+        logger.exception("Could not persist notification for recipient %s", recipient.id)
+        return None
 
     if status == "PENDING":
         try:
@@ -56,8 +62,15 @@ def create_notification(
                 notification.id,
             )
             notification.email_status = "FAILED"
-        db.commit()
-        db.refresh(notification)
+        try:
+            db.commit()
+            db.refresh(notification)
+        except SQLAlchemyError:
+            db.rollback()
+            logger.exception(
+                "Could not persist email status for notification %s",
+                notification.id,
+            )
     elif status == "FAILED":
         logger.error(
             "Mailgun is not configured; notification email %s was not sent",
