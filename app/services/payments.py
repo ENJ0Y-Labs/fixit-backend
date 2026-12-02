@@ -41,7 +41,10 @@ class UnconfiguredPaymentGateway:
             status_code=503,
             detail={
                 "code": "PAYMENT_PROVIDER_UNCONFIGURED",
-                "message": "Payments are not available yet. No transaction was created.",
+                "message": (
+                    "Payments are not available yet. "
+                    "No transaction was created."
+                ),
             },
         )
 
@@ -50,7 +53,10 @@ class UnconfiguredPaymentGateway:
             status_code=503,
             detail={
                 "code": "PAYMENT_PROVIDER_UNCONFIGURED",
-                "message": "Payment verification is unavailable until a provider is configured.",
+                "message": (
+                    "Payment verification is unavailable until "
+                    "a provider is configured."
+                ),
             },
         )
 
