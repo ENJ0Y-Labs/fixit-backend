@@ -41,7 +41,7 @@ def security_client(
 
     with factory() as db:
         customer = User(
-            email="phase9-customer@example.test",
+            email="phase9-customer@example.com",
             password_hash=hash_password("correct horse battery staple"),
             role="customer",
             is_active=True,
@@ -68,7 +68,7 @@ def _login(client: TestClient) -> str:
     response = client.post(
         "/api/v1/auth/login",
         json={
-            "email": "phase9-customer@example.test",
+            "email": "phase9-customer@example.com",
             "password": "correct horse battery staple",
         },
     )
