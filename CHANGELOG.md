@@ -2,6 +2,16 @@
 
 All notable changes to this project are documented here.
 
+## [0.10.0] - 2026-12-02
+
+### Added
+- Phase 9 authentication, authorization, CSRF, session-revocation, database-constraint, payment fail-closed, and API smoke regression tests.
+- Bandit static security analysis and pip-audit dependency vulnerability checks in backend CI.
+- Cross-platform testing and security audit report with explicit payment and load-testing limitations.
+
+### Security
+- CI now fails on reported application-code security findings or known vulnerable Python dependencies.
+
 ## [0.9.0] - 2026-12-02
 
 ### Added
