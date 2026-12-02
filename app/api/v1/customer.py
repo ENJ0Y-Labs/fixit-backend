@@ -148,9 +148,7 @@ def post_accept_customer_bid(
     _csrf(request, db, user)
     job = accept_customer_bid(db, user.id, job_id, bid_id)
     provider = (
-        db.get(User, job.accepted_provider_id)
-        if job.accepted_provider_id
-        else None
+        db.get(User, job.accepted_provider_id) if job.accepted_provider_id else None
     )
     if provider and provider.is_active:
         create_notification(
