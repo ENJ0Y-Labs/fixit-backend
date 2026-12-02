@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here.
 
+## [0.9.0] - 2026-12-02
+
+### Added
+- Persistent customer/provider in-app notifications with recipient-scoped read state and unread counts.
+- Mailgun email notifications for new bids, accepted bids, completed jobs, and new reviews.
+- Multipart uploads for profile images, provider verification documents, and job images.
+- Private file downloads with ownership/job-participant/admin authorization, MIME signature validation, random storage keys, and a 10 MiB request limit.
+- Public serving of only the currently selected active provider profile image.
+- Admin listing of provider verification documents and upload/notification API documentation.
+
+### Security and operations
+- Files are stored outside the public web root with restrictive permissions; production must mount a durable private volume at `UPLOAD_STORAGE_DIR`.
+- Email delivery failure does not roll back the persisted in-app notification.
+- Malware scanning, retention/deletion automation, managed object storage, email retry workers, and notification preferences remain future operational work.
+
+
 ## [0.7.0] - 2026-11-28
 
 ### Added

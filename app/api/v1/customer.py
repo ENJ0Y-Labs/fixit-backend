@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import _require_csrf, require_role
 from app.db.session import get_db_session
+from app.models.profile import CustomerProfile
 from app.models.user import User
 from app.schemas.customer import CustomerProfileUpdate, JobCreate, JobUpdate
 from app.services.customer import (
@@ -25,6 +26,7 @@ from app.services.customer import (
     update_customer_job,
     update_customer_profile,
 )
+from app.services.notifications import create_notification
 from app.services.payments import UnconfiguredPaymentGateway
 
 router = APIRouter(prefix="/customer/me", tags=["Customer"])
@@ -40,7 +42,10 @@ def customer_profile(
     user: CustomerUser,
     db: Session = Depends(get_db_session),
 ):
-    return {"data": get_customer_profile(db, user)}
+    data = get_customer_profile(db, user)
+    profile = db.get(CustomerProfile, user.id)
+    data["avatarUrl"] = profile.avatar_url if profile else None
+    return {"data": data}
 
 
 @router.patch("")
@@ -51,8 +56,12 @@ def patch_customer_profile(
     db: Session = Depends(get_db_session),
 ):
     _csrf(request, db, user)
-    profile = update_customer_profile(db, user, payload.model_dump(exclude_unset=True))
-    return {"data": profile}
+    profile_data = update_customer_profile(
+        db, user, payload.model_dump(exclude_unset=True)
+    )
+    profile = db.get(CustomerProfile, user.id)
+    profile_data["avatarUrl"] = profile.avatar_url if profile else None
+    return {"data": profile_data}
 
 
 @router.get("/jobs")
@@ -138,6 +147,18 @@ def post_accept_customer_bid(
 ):
     _csrf(request, db, user)
     job = accept_customer_bid(db, user.id, job_id, bid_id)
+    provider = (
+        db.get(User, job.accepted_provider_id) if job.accepted_provider_id else None
+    )
+    if provider and provider.is_active:
+        create_notification(
+            db,
+            provider,
+            event_type="BID_ACCEPTED",
+            title="Your bid was accepted",
+            body=f"Your bid for “{job.title}” was accepted.",
+            resource_url=f"/jobs/{job.id}",
+        )
     return {"data": serialize_job(job)}
 
 

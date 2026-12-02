@@ -88,6 +88,7 @@ pytest -q
 - [Customer API](./CUSTOMER_API.md): customer profiles, job lifecycle, bid review and acceptance, and provider favorites.
 - [Provider API](./PROVIDER_API.md): provider profiles, services, availability, job discovery, bids, job progress, and earnings summaries.
 - [Admin API](./ADMIN_API.md): admin authorization, customer/provider operations, verification decisions, job oversight, support/disputes, categories, settings, analytics, and audit history.
+- [Notifications and uploads API](./NOTIFICATIONS_UPLOADS_API.md): persisted role-scoped notifications, Mailgun delivery, profile images, job photos, provider documents, and private file access.
 
 ## Database schema
 
@@ -98,10 +99,11 @@ pytest -q
 - `provider_services`: provider-owned service listings linked to catalogue service IDs, with description and pricing mode/amount.
 - `provider_availability` and `provider_availability_days`: provider availability flag, IANA timezone, and weekly working hours.
 - `jobs`, `bids`, `customer_favorites`, and `reviews`: customer job requests, provider offers, saved providers, and completed-job feedback.
+- `notifications` and `uploads`: recipient-scoped notification history and private file metadata.
 
 Profile rows use `user_id` as both primary key and foreign key. Deleting a user cascades to their profile and owned records. Customer job, bid, and favorite ownership is enforced by the API and database constraints. Money is stored as integer kobo.
 
-Canonical roles are `customer`, `provider`, and `admin`. Authentication, public marketplace, service catalogue, customer APIs, provider APIs, and admin operations are implemented. Admin APIs cover dashboard/analytics, customer/provider account administration, verification decisions, job oversight, disputes/support case operations, categories, settings, and audit history. Live payment processing, refunds, escrow, commissions, payouts, withdrawals, messaging, document storage, and support-case intake remain unavailable. Review publishing and provider review summaries are implemented.
+Canonical roles are `customer`, `provider`, and `admin`. Authentication, public marketplace, service catalogue, customer APIs, provider APIs, and admin operations are implemented. Admin APIs cover dashboard/analytics, customer/provider account administration, verification decisions, job oversight, disputes/support case operations, categories, settings, and audit history. Live payment processing, refunds, escrow, commissions, payouts, withdrawals, messaging, and support-case intake remain unavailable. Notifications and private upload metadata are persisted; files use a configurable private local filesystem adapter. Review publishing and provider review summaries are implemented.
 
 ## Project structure
 

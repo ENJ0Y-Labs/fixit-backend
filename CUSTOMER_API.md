@@ -49,6 +49,15 @@ Rating must be an integer from 1 to 5. Comment is optional and limited to 2,000 
 
 This route verifies customer ownership and then returns HTTP 503 with `PAYMENT_PROVIDER_UNCONFIGURED`. It creates no transaction and must not be presented as a successful checkout. A provider, collection timing, escrow/release model, commission, and refund rules must be approved before this endpoint can initialize a real payment.
 
+## Notifications and uploads
+
+- `GET /customer/me/notifications`
+- `PATCH /customer/me/notifications/{notificationId}` with `{ "read": true }` or `{ "read": false }`.
+- `POST /uploads` multipart with `purpose=PROFILE_IMAGE` or `purpose=JOB_IMAGE`; job images require `jobId`.
+- `GET /uploads?jobId={jobId}` lists authorized job attachments; `GET /uploads/{uploadId}` downloads an owned/participating private file.
+
+Customer profile responses include `avatarUrl`. Customer profile images remain private to the owner. See [Notifications and uploads API](./NOTIFICATIONS_UPLOADS_API.md) for validation and access rules.
+
 ## Favorites
 
 - `GET /customer/me/favorites`
@@ -59,4 +68,4 @@ Only active provider accounts with a provider profile can be favorited. Repeated
 
 ## Errors and privacy
 
-Errors use FastAPI's existing `detail.code` and `detail.message` format. Not-found responses intentionally conceal resources that do not belong to the current customer. No customer or provider contact details are returned in job, bid, or favorite summaries. Live payment processing, escrow, uploads, messaging, and notifications remain unavailable. Review creation is documented above.
+Errors use FastAPI's existing `detail.code` and `detail.message` format. Not-found responses intentionally conceal resources that do not belong to the current customer. No customer or provider contact details are returned in job, bid, or favorite summaries. Live payment processing, escrow, and messaging remain unavailable. Review creation and role-scoped notifications/uploads are implemented.
