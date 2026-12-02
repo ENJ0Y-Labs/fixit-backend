@@ -1,7 +1,7 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -13,6 +13,7 @@ from app.services.uploads import (
     create_upload,
     get_public_provider_avatar,
     get_upload_for_user,
+    list_uploads_for_user,
     upload_path,
 )
 
@@ -57,6 +58,32 @@ async def post_upload(
             "sizeBytes": record.size_bytes,
             "url": f"/api/v1/uploads/{record.id}",
             "createdAt": record.created_at.isoformat(),
+        }
+    }
+
+
+@router.get("/uploads")
+def list_my_uploads(
+    user: Annotated[User, Depends(current_user)],
+    job_id: uuid.UUID | None = Query(default=None, alias="jobId"),
+    purpose: str | None = Query(default=None),
+    db: Session = Depends(get_db_session),
+):
+    records = list_uploads_for_user(db, user, job_id=job_id, purpose=purpose)
+    return {
+        "data": {
+            "items": [
+                {
+                    "id": str(item.id),
+                    "purpose": item.purpose,
+                    "filename": item.original_filename,
+                    "contentType": item.content_type,
+                    "sizeBytes": item.size_bytes,
+                    "url": f"/api/v1/uploads/{item.id}",
+                    "createdAt": item.created_at.isoformat(),
+                }
+                for item in records
+            ]
         }
     }
 
