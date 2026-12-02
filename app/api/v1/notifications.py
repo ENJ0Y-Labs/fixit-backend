@@ -16,9 +16,7 @@ customer_router = APIRouter(
 provider_router = APIRouter(
     prefix="/provider/me/notifications", tags=["Provider notifications"]
 )
-admin_router = APIRouter(
-    prefix="/admin/me/notifications", tags=["Admin notifications"]
-)
+admin_router = APIRouter(prefix="/admin/me/notifications", tags=["Admin notifications"])
 CustomerUser = Annotated[User, Depends(require_role("customer"))]
 ProviderUser = Annotated[User, Depends(require_role("provider"))]
 AdminUser = Annotated[User, Depends(require_role("admin"))]
