@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import _require_csrf, require_role
 from app.db.session import get_db_session
+from app.models.profile import CustomerProfile
 from app.models.user import User
 from app.schemas.customer import CustomerProfileUpdate, JobCreate, JobUpdate
 from app.services.customer import (
@@ -41,7 +42,10 @@ def customer_profile(
     user: CustomerUser,
     db: Session = Depends(get_db_session),
 ):
-    return {"data": get_customer_profile(db, user)}
+    data = get_customer_profile(db, user)
+    profile = db.get(CustomerProfile, user.id)
+    data["avatarUrl"] = profile.avatar_url if profile else None
+    return {"data": data}
 
 
 @router.patch("")
@@ -53,6 +57,8 @@ def patch_customer_profile(
 ):
     _csrf(request, db, user)
     profile = update_customer_profile(db, user, payload.model_dump(exclude_unset=True))
+    customer_profile = db.get(CustomerProfile, user.id)
+    profile["avatarUrl"] = customer_profile.avatar_url if customer_profile else None
     return {"data": profile}
 
 
