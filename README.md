@@ -97,11 +97,11 @@ pytest -q
 - `services`: database-backed catalogue entries, each linked to one category.
 - `provider_services`: provider-owned service listings linked to catalogue service IDs, with description and pricing mode/amount.
 - `provider_availability` and `provider_availability_days`: provider availability flag, IANA timezone, and weekly working hours.
-- `jobs`, `bids`, and `customer_favorites`: customer job requests, provider offers, and saved providers.
+- `jobs`, `bids`, `customer_favorites`, and `reviews`: customer job requests, provider offers, saved providers, and completed-job feedback.
 
 Profile rows use `user_id` as both primary key and foreign key. Deleting a user cascades to their profile and owned records. Customer job, bid, and favorite ownership is enforced by the API and database constraints. Money is stored as integer kobo.
 
-Canonical roles are `customer`, `provider`, and `admin`. Authentication, public marketplace, service catalogue, customer APIs, provider APIs, and admin operations are implemented. Admin APIs cover dashboard/analytics, customer/provider account administration, verification decisions, job oversight, disputes/support case operations, categories, settings, and audit history. Payment processing, payouts, withdrawals, messaging, document storage, and support-case intake remain unavailable.
+Canonical roles are `customer`, `provider`, and `admin`. Authentication, public marketplace, service catalogue, customer APIs, provider APIs, and admin operations are implemented. Admin APIs cover dashboard/analytics, customer/provider account administration, verification decisions, job oversight, disputes/support case operations, categories, settings, and audit history. Live payment processing, refunds, escrow, commissions, payouts, withdrawals, messaging, document storage, and support-case intake remain unavailable. Review publishing and provider review summaries are implemented.
 
 ## Project structure
 
