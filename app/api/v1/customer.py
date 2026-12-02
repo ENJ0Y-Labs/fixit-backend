@@ -8,7 +8,7 @@ from app.api.v1.auth import _require_csrf, require_role
 from app.db.session import get_db_session
 from app.models.user import User
 from app.schemas.customer import CustomerProfileUpdate, JobCreate, JobUpdate
-from app.services.customer import (
+from app.services.payments import UnconfiguredPaymentGateway\nfrom app.services.customer import (
     accept_customer_bid,
     add_customer_favorite,
     cancel_customer_job,
@@ -138,6 +138,23 @@ def post_accept_customer_bid(
     _csrf(request, db, user)
     job = accept_customer_bid(db, user.id, job_id, bid_id)
     return {"data": serialize_job(job)}
+
+
+@router.post("/jobs/{job_id}/payment-intents", status_code=201)
+def post_payment_intent(
+    job_id: uuid.UUID,
+    request: Request,
+    user: CustomerUser,
+    db: Session = Depends(get_db_session),
+):
+    _csrf(request, db, user)
+    job = get_customer_job(db, user.id, job_id)
+    gateway = UnconfiguredPaymentGateway()
+    return {"data": gateway.initialize_payment(
+        reference=str(job.id),
+        amount_kobo=job.agreed_price_kobo or 0,
+        email=user.email,
+    )}
 
 
 @router.get("/favorites")
