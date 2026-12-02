@@ -1,6 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -27,6 +28,28 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
+
+    @model_validator(mode="after")
+    def validate_production_security(self) -> "Settings":
+        if self.cookie_samesite == "none" and not self.cookie_secure:
+            raise ValueError("COOKIE_SECURE must be true when COOKIE_SAMESITE=none")
+
+        if self.app_env.lower() == "production":
+            if self.debug:
+                raise ValueError("DEBUG must be false in production")
+            if not self.cookie_secure:
+                raise ValueError("COOKIE_SECURE must be true in production")
+            if not self.public_api_url.startswith("https://"):
+                raise ValueError("PUBLIC_API_URL must use HTTPS in production")
+            if not self.cors_origins or any(
+                origin == "*" or not origin.startswith("https://")
+                for origin in self.cors_origins
+            ):
+                raise ValueError(
+                    "ALLOWED_ORIGINS must contain exact HTTPS origins in production"
+                )
+
+        return self
 
     @property
     def cors_origins(self) -> list[str]:
