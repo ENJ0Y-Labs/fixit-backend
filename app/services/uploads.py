@@ -33,7 +33,9 @@ def validate_upload(
     purpose: str, content_type: str, filename: str, content: bytes
 ) -> None:
     if purpose not in ALLOWED_PURPOSES:
-        raise _error(422, "UPLOAD_PURPOSE_INVALID", "Choose a supported upload purpose.")
+        raise _error(
+            422, "UPLOAD_PURPOSE_INVALID", "Choose a supported upload purpose."
+        )
     if content_type not in ALLOWED_SIGNATURES:
         raise _error(
             415,
@@ -50,7 +52,9 @@ def validate_upload(
             "The file content does not match its declared type.",
         )
     if content_type == "image/webp" and content[8:12] != b"WEBP":
-        raise _error(415, "UPLOAD_CONTENT_INVALID", "The file is not a valid WebP image.")
+        raise _error(
+            415, "UPLOAD_CONTENT_INVALID", "The file is not a valid WebP image."
+        )
     if purpose == "PROVIDER_DOCUMENT" and content_type not in {
         "application/pdf",
         "image/jpeg",
@@ -100,7 +104,9 @@ def create_upload(
         if not job:
             raise _error(404, "JOB_NOT_FOUND", "The job was not found.")
         if user.role == "customer" and job.customer_id != user.id:
-            raise _error(403, "UPLOAD_FORBIDDEN", "You cannot attach images to this job.")
+            raise _error(
+                403, "UPLOAD_FORBIDDEN", "You cannot attach images to this job."
+            )
         if user.role == "provider" and job.accepted_provider_id != user.id:
             raise _error(
                 403,
