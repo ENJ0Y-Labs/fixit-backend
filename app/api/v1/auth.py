@@ -260,8 +260,16 @@ def logout(
 
 
 @router.get("/me")
-def me(user: User = Depends(current_user)):
-    return {"data": _user_payload(user)}
+def me(
+    request: Request,
+    user: User = Depends(current_user),
+):
+    # The CSRF cookie belongs to the API origin, which may differ from the
+    # frontend origin. Return the session-bound token so browser clients can
+    # send X-CSRF-Token without weakening cookie-session protection.
+    settings = get_settings()
+    csrf_token = request.cookies.get(settings.csrf_cookie_name)
+    return {"data": {**_user_payload(user), "csrfToken": csrf_token}}
 
 
 @router.post("/password/forgot")
