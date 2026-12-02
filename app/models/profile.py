@@ -24,6 +24,7 @@ class CustomerProfile(TimestampMixin, Base):
     display_name: Mapped[str] = mapped_column(String(120), nullable=False)
     default_city: Mapped[str | None] = mapped_column(String(100))
     default_state: Mapped[str | None] = mapped_column(String(100))
+    avatar_url: Mapped[str | None] = mapped_column(String(2048))
 
     user: Mapped["User"] = relationship(back_populates="customer_profile")
 
@@ -67,5 +68,6 @@ class AdminProfile(TimestampMixin, Base):
     )
     display_name: Mapped[str] = mapped_column(String(120), nullable=False)
     department: Mapped[str | None] = mapped_column(String(100))
+    avatar_url: Mapped[str | None] = mapped_column(String(2048))
 
     user: Mapped["User"] = relationship(back_populates="admin_profile")
