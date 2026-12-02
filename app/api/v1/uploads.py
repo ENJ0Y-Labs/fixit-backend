@@ -64,8 +64,12 @@ async def post_upload(
         job_id=job_id,
     )
     if purpose == "PROVIDER_DOCUMENT":
-        admins = db.scalars(
-            select(User).where(User.role == "admin", User.is_active.is_(True))
+        admins = list(
+            db.scalars(
+                select(User).where(
+                    User.role == "admin", User.is_active.is_(True)
+                )
+            )
         )
         for admin in admins:
             create_notification(
@@ -73,7 +77,9 @@ async def post_upload(
                 admin,
                 event_type="PROVIDER_DOCUMENT_UPLOADED",
                 title="Provider document uploaded",
-                body=f"A provider uploaded {record.original_filename} for verification.",
+                body=(
+                    f"A provider uploaded {record.original_filename} for verification."
+                ),
                 resource_url=f"/providers/{user.id}/verification",
             )
     return {
