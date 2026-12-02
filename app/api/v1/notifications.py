@@ -16,8 +16,12 @@ customer_router = APIRouter(
 provider_router = APIRouter(
     prefix="/provider/me/notifications", tags=["Provider notifications"]
 )
+admin_router = APIRouter(
+    prefix="/admin/me/notifications", tags=["Admin notifications"]
+)
 CustomerUser = Annotated[User, Depends(require_role("customer"))]
 ProviderUser = Annotated[User, Depends(require_role("provider"))]
+AdminUser = Annotated[User, Depends(require_role("admin"))]
 
 
 def _csrf(request: Request, db: Session, user: User) -> None:
@@ -60,6 +64,27 @@ def patch_provider_notification(
     payload: NotificationReadUpdate,
     request: Request,
     user: ProviderUser,
+    db: Session = Depends(get_db_session),
+):
+    _csrf(request, db, user)
+    return {"data": mark_notification_read(db, user.id, notification_id, payload.read)}
+
+
+@admin_router.get("")
+def admin_notifications(
+    user: AdminUser,
+    limit: int = Query(default=30, ge=1, le=100),
+    db: Session = Depends(get_db_session),
+):
+    return {"data": list_notifications(db, user.id, limit=limit)}
+
+
+@admin_router.patch("/{notification_id}")
+def patch_admin_notification(
+    notification_id: uuid.UUID,
+    payload: NotificationReadUpdate,
+    request: Request,
+    user: AdminUser,
     db: Session = Depends(get_db_session),
 ):
     _csrf(request, db, user)
