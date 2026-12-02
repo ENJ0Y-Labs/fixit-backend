@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.admin import router as admin_router
+from app.api.v1.admin_uploads import router as admin_uploads_router
 from app.api.v1.auth import router as auth_router
 from app.api.v1.customer import router as customer_router
 from app.api.v1.health import router as health_router
@@ -24,3 +25,4 @@ api_router.include_router(customer_notifications_router)
 api_router.include_router(provider_notifications_router)
 api_router.include_router(uploads_router)
 api_router.include_router(admin_router)
+api_router.include_router(admin_uploads_router)
