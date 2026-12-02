@@ -31,6 +31,24 @@ Bids are stored in the canonical `bids` table with integer `amount_kobo`, provid
 
 Acceptance runs in a transaction while locking the job row: the job becomes `IN_PROGRESS`, the selected bid becomes `ACCEPTED`, the provider and agreed kobo amount are recorded, and competing pending bids become `DECLINED`. This prevents accepting multiple bids for one job. Provider bid submission is intentionally not part of this customer phase; the provider phase must write to this same bid contract.
 
+## Reviews
+
+- `POST /customer/me/jobs/{jobId}/review`
+
+Reviews are allowed only for a job owned by the authenticated customer when its status is `COMPLETED` and an accepted provider is recorded. A job may receive one review. Request:
+
+```json
+{ "rating": 5, "comment": "Excellent work.", "anonymous": false }
+```
+
+Rating must be an integer from 1 to 5. Comment is optional and limited to 2,000 characters. Anonymous reviews display as “Anonymous customer”; the customer identity remains stored for authorization and moderation. The response contains the review ID, job ID/title, rating, comment, anonymity flag, and creation timestamp. Photo uploads are not supported.
+
+## Payment placeholder
+
+- `POST /customer/me/jobs/{jobId}/payment-intents`
+
+This route verifies customer ownership and then returns HTTP 503 with `PAYMENT_PROVIDER_UNCONFIGURED`. It creates no transaction and must not be presented as a successful checkout. A provider, collection timing, escrow/release model, commission, and refund rules must be approved before this endpoint can initialize a real payment.
+
 ## Favorites
 
 - `GET /customer/me/favorites`
@@ -41,4 +59,4 @@ Only active provider accounts with a provider profile can be favorited. Repeated
 
 ## Errors and privacy
 
-Errors use FastAPI's existing `detail.code` and `detail.message` format. Not-found responses intentionally conceal resources that do not belong to the current customer. No customer or provider contact details are returned in job, bid, or favorite summaries. Payment, escrow, uploads, messaging, notifications and reviews are outside this phase and are not implied by these responses.
+Errors use FastAPI's existing `detail.code` and `detail.message` format. Not-found responses intentionally conceal resources that do not belong to the current customer. No customer or provider contact details are returned in job, bid, or favorite summaries. Live payment processing, escrow, uploads, messaging, and notifications remain unavailable. Review creation is documented above.
