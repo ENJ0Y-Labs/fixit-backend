@@ -169,4 +169,3 @@ def test_payment_intent_fails_closed_without_a_configured_provider(review_client
         )
         assert response.status_code == 503
         assert response.json()["detail"]["code"] == "PAYMENT_PROVIDER_UNCONFIGURED"
-
