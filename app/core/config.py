@@ -1,11 +1,12 @@
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
     app_name: str = "FixIt API"
-    app_version: str = "0.9.0"
+    app_version: str = "0.11.0"
     app_env: str = "development"
     debug: bool = False
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/fixit"
@@ -13,6 +14,7 @@ class Settings(BaseSettings):
     csrf_cookie_name: str = "fixit_csrf"
     session_ttl_hours: int = 168
     cookie_secure: bool = False
+    cookie_samesite: Literal["lax", "strict", "none"] = "lax"
     public_api_url: str = "http://localhost:8000"
     allowed_origins: str = (
         "http://localhost:5173,http://localhost:5174,http://localhost:5175"
