@@ -3,7 +3,8 @@ from __future__ import annotations
 from collections.abc import Iterator
 
 import pytest
-from fastapi import HTTPException\nfrom fastapi.testclient import TestClient
+from fastapi import HTTPException
+from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
@@ -18,7 +19,6 @@ from app.db.session import get_db_session
 from app.models.profile import CustomerProfile
 from app.models.user import User
 from app.services.payments import UnconfiguredPaymentGateway
-from fastapi import HTTPException
 
 
 @pytest.fixture
