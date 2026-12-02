@@ -2,6 +2,30 @@
 
 All notable changes to this project are documented here.
 
+## [0.7.0] - 2026-11-28
+
+### Added
+- Admin-only dashboard and date-filtered analytics backed by PostgreSQL records.
+- Searchable, paginated customer and provider administration with guarded account suspension/reactivation.
+- Provider verification decisions with reviewer, timestamp, reason, and persistent status.
+- Admin job oversight with safe cancellation of jobs that are still awaiting bids.
+- Persistent dispute/support case queues, case status/priority/assignment management, and auditable support replies.
+- Service category administration with soft deactivation to preserve historical references.
+- Persistent platform settings and append-only administrative audit events.
+- Admin API tests, PostgreSQL migration, and documented authorization/operational limits.
+
+### Security
+- All admin routes require an authenticated admin role; cookie-authenticated mutations enforce CSRF.
+- Admin actions record actor, target, before/after values, reason, and request IP in the audit log.
+- Admin users cannot suspend their own account through customer/provider account controls.
+- Category deletion is implemented as soft deactivation; historical job/category references remain intact.
+
+### Limitations
+- Provider document upload/retrieval and evidence review remain unavailable until an approved storage contract exists.
+- Payment refunds are not exposed because payment processing is not implemented.
+- Support-case intake from customer/provider applications is not part of this admin API phase.
+
+
 ## [0.6.0] - 2026-11-27
 
 ### Added
