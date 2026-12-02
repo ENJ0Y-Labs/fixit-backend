@@ -132,9 +132,7 @@ def provider_opportunities(
     location: str | None = Query(default=None, max_length=120),
     minBudget: Decimal | None = Query(default=None, ge=0),
     maxBudget: Decimal | None = Query(default=None, ge=0),
-    sort: str = Query(
-        default="newest", pattern="^(newest|budget-low|budget-high)$"
-    ),
+    sort: str = Query(default="newest", pattern="^(newest|budget-low|budget-high)$"),
     limit: int = Query(default=20, ge=1, le=50),
     cursor: str | None = Query(default=None, max_length=512),
     db: Session = Depends(get_db_session),
