@@ -93,7 +93,9 @@ def as_client(user):
         yield client
 
 
-def test_notification_feed_and_read_state_are_recipient_scoped(notification_upload_clients):
+def test_notification_feed_and_read_state_are_recipient_scoped(
+    notification_upload_clients,
+):
     customer, _, other, notification_id, _ = notification_upload_clients
     with as_client(customer) as client:
         feed = client.get("/api/v1/customer/me/notifications")
@@ -120,7 +122,13 @@ def test_provider_document_is_private_and_owner_scoped(notification_upload_clien
         response = client.post(
             "/api/v1/uploads",
             data={"purpose": "PROVIDER_DOCUMENT"},
-            files={"file": ("identity.pdf", b"%PDF-1.7\nprivate evidence", "application/pdf")},
+            files={
+                "file": (
+                    "identity.pdf",
+                    b"%PDF-1.7\nprivate evidence",
+                    "application/pdf",
+                )
+            },
         )
         assert response.status_code == 201
         upload_id = response.json()["data"]["id"]
@@ -145,13 +153,21 @@ def test_upload_rejects_content_type_spoofing(notification_upload_clients):
         assert response.json()["detail"]["code"] == "UPLOAD_CONTENT_INVALID"
 
 
-def test_provider_profile_image_is_public_only_while_selected(notification_upload_clients):
+def test_provider_profile_image_is_public_only_while_selected(
+    notification_upload_clients,
+):
     _, provider, _, _, factory = notification_upload_clients
     with as_client(provider) as client:
         response = client.post(
             "/api/v1/uploads",
             data={"purpose": "PROFILE_IMAGE"},
-            files={"file": ("avatar.png", b"\x89PNG\r\n\x1a\nimage-data", "image/png")},
+            files={
+                "file": (
+                    "avatar.png",
+                    b"\x89PNG\r\n\x1a\nimage-data",
+                    "image/png",
+                )
+            },
         )
         assert response.status_code == 201
         upload_id = response.json()["data"]["id"]
