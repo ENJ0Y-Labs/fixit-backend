@@ -88,11 +88,9 @@ def serialize_review(
         "customerName": (
             "Anonymous customer"
             if review.is_anonymous
-            else (
-                customer_profile.display_name
-                if customer_profile
-                else "Customer"
-            )
+            else customer_profile.display_name
+            if customer_profile
+            else "Customer"
         ),
         "createdAt": review.created_at.isoformat(),
     }
