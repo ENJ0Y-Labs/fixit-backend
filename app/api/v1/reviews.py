@@ -33,8 +33,12 @@ def post_job_review(
     _require_csrf(request, db, user)
     result = create_customer_review(db, user.id, job_id, payload.model_dump())
     job = db.get(Job, job_id)
-    provider = db.get(User, job.accepted_provider_id) if job and job.accepted_provider_id else None
-    if provider and job:
+    provider = (
+        db.get(User, job.accepted_provider_id)
+        if job and job.accepted_provider_id
+        else None
+    )
+    if provider and provider.is_active and job:
         create_notification(
             db,
             provider,
