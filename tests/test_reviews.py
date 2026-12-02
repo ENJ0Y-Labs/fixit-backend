@@ -12,7 +12,6 @@ from app.db.session import get_db_session
 from app.main import app
 from app.models.customer import Job
 from app.models.profile import CustomerProfile, ProviderProfile
-from app.models.review import Review
 from app.models.service_category import ServiceCategory
 from app.models.user import User
 
@@ -162,7 +161,7 @@ def test_review_rejected_before_job_completion(review_clients):
 
 
 def test_payment_intent_fails_closed_without_a_configured_provider(review_clients):
-    customer_user, _, ids, factory = review_clients
+    customer_user, _, ids, _ = review_clients
     with as_client(customer_user) as customer:
         response = customer.post(
             f"/api/v1/customer/me/jobs/{ids['completed_job']}/payment-intents",
