@@ -27,9 +27,13 @@ def create_notification(
     settings = get_settings()
     status = "NOT_REQUESTED"
     if email:
-        status = "PENDING" if settings.mailgun_api_key and settings.mailgun_domain else (
-            "SUPPRESSED" if settings.app_env.lower() in {"development", "test"} else "FAILED"
-        )
+        if settings.mailgun_api_key and settings.mailgun_domain:
+            status = "PENDING"
+        elif settings.app_env.lower() in {"development", "test"}:
+            status = "SUPPRESSED"
+        else:
+            status = "FAILED"
+
     notification = Notification(
         recipient_id=recipient.id,
         event_type=event_type,
@@ -47,16 +51,24 @@ def create_notification(
             send_auth_email(to=recipient.email, subject=title, text=body)
             notification.email_status = "SENT"
         except Exception:
-            logger.exception("Notification email delivery failed for notification %s", notification.id)
+            logger.exception(
+                "Notification email delivery failed for notification %s",
+                notification.id,
+            )
             notification.email_status = "FAILED"
         db.commit()
         db.refresh(notification)
     elif status == "FAILED":
-        logger.error("Mailgun is not configured; notification email %s was not sent", notification.id)
+        logger.error(
+            "Mailgun is not configured; notification email %s was not sent",
+            notification.id,
+        )
     return notification
 
 
-def list_notifications(db: Session, recipient_id: uuid.UUID, *, limit: int = 30) -> dict:
+def list_notifications(
+    db: Session, recipient_id: uuid.UUID, *, limit: int = 30
+) -> dict:
     items = list(
         db.scalars(
             select(Notification)
@@ -65,11 +77,15 @@ def list_notifications(db: Session, recipient_id: uuid.UUID, *, limit: int = 30)
             .limit(limit)
         )
     )
-    unread_count = db.scalar(
-        select(func.count(Notification.id)).where(
-            Notification.recipient_id == recipient_id, Notification.read_at.is_(None)
+    unread_count = (
+        db.scalar(
+            select(func.count(Notification.id)).where(
+                Notification.recipient_id == recipient_id,
+                Notification.read_at.is_(None),
+            )
         )
-    ) or 0
+        or 0
+    )
     return {
         "items": [serialize_notification(item) for item in items],
         "unreadCount": unread_count,
@@ -88,7 +104,10 @@ def mark_notification_read(
     if not notification:
         raise HTTPException(
             status_code=404,
-            detail={"code": "NOTIFICATION_NOT_FOUND", "message": "Notification was not found."},
+            detail={
+                "code": "NOTIFICATION_NOT_FOUND",
+                "message": "Notification was not found.",
+            },
         )
     notification.read_at = datetime.now(UTC) if read else None
     db.commit()
