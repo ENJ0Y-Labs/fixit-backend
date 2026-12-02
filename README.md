@@ -82,6 +82,10 @@ alembic upgrade head
 pytest -q
 ```
 
+## Production deployment
+
+See [DEPLOYMENT.md](./DEPLOYMENT.md) for the production container, PostgreSQL, HTTPS cookie/CORS settings, one-off Alembic migration, frontend/mobile configuration, health checks, monitoring, and backup runbook.
+
 ## API contracts
 
 - [Public marketplace API](./PUBLIC_MARKETPLACE_API.md): categories, service catalogue, provider discovery, filtering, pagination, and public-field rules.

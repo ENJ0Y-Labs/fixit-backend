@@ -2,6 +2,14 @@
 
 All notable changes to this project are documented here.
 
+## [0.11.0] - 2026-12-02
+
+### Added
+- Production Docker image with a non-root runtime, health check, and runtime-only dependencies.
+- Database-aware readiness endpoint for deployment health checks.
+- Configurable SameSite session and CSRF cookie attributes for HTTPS deployments.
+- Provider-neutral deployment, migration, secret-management, upload-persistence, monitoring, and backup runbook.
+
 ## [0.10.0] - 2026-12-02
 
 ### Added
