@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import _require_csrf, require_role
 from app.db.session import get_db_session
+from app.models.customer import Job
 from app.models.user import User
 from app.schemas.provider import (
     AvailabilityUpdate,
@@ -16,6 +17,7 @@ from app.schemas.provider import (
     ProviderServiceCreate,
     ProviderServiceUpdate,
 )
+from app.services.notifications import create_notification
 from app.services.provider import (
     create_provider_service,
     delete_provider_service,
@@ -186,6 +188,17 @@ def post_provider_bid(
 ):
     _csrf(request, db, user)
     bid = submit_provider_bid(db, user.id, job_id, payload.model_dump())
+    job = db.get(Job, job_id)
+    customer = db.get(User, job.customer_id) if job else None
+    if customer and job:
+        create_notification(
+            db,
+            customer,
+            event_type="NEW_BID",
+            title="You received a new bid",
+            body=f"A provider submitted a bid for “{job.title}”.",
+            resource_url=f"/jobs/{job.id}",
+        )
     return {"data": {"bid": bid}}
 
 
@@ -210,14 +223,26 @@ def patch_provider_job_progress(
     db: Session = Depends(get_db_session),
 ):
     _csrf(request, db, user)
-    job = update_provider_job_progress(
+    result = update_provider_job_progress(
         db,
         user.id,
         job_id,
         payload.transition,
         payload.expectedUpdatedAt,
     )
-    return {"data": {"job": job}}
+    if payload.transition == "COMPLETE":
+        job = db.get(Job, job_id)
+        customer = db.get(User, job.customer_id) if job else None
+        if customer and job:
+            create_notification(
+                db,
+                customer,
+                event_type="JOB_COMPLETED",
+                title="Your job was completed",
+                body=f"The provider marked “{job.title}” as completed.",
+                resource_url=f"/jobs/{job.id}",
+            )
+    return {"data": {"job": result}}
 
 
 @router.get("/me/earnings")
