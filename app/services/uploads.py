@@ -156,3 +156,27 @@ def upload_path(upload: Upload) -> Path:
     if not path.is_file():
         raise _error(404, "UPLOAD_NOT_FOUND", "The file was not found.")
     return path
+
+
+def list_uploads_for_user(
+    db: Session,
+    user: User,
+    *,
+    job_id: uuid.UUID | None = None,
+    purpose: str | None = None,
+) -> list[Upload]:
+    statement = select(Upload).order_by(Upload.created_at.desc(), Upload.id.desc())
+    if job_id:
+        job = db.get(Job, job_id)
+        if not job:
+            raise _error(404, "JOB_NOT_FOUND", "The job was not found.")
+        if user.role != "admin" and user.id not in {job.customer_id, job.accepted_provider_id}:
+            raise _error(403, "UPLOAD_FORBIDDEN", "You cannot access files for this job.")
+        statement = statement.where(Upload.job_id == job_id)
+    elif user.role != "admin":
+        statement = statement.where(Upload.owner_id == user.id)
+    if purpose:
+        if purpose not in ALLOWED_PURPOSES:
+            raise _error(422, "UPLOAD_PURPOSE_INVALID", "Choose a supported upload purpose.")
+        statement = statement.where(Upload.purpose == purpose)
+    return list(db.scalars(statement.limit(100)))
