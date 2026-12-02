@@ -1,4 +1,5 @@
 import os
+import re
 import uuid
 from pathlib import Path
 
@@ -93,6 +94,7 @@ def create_upload(
     storage_key = f"{upload_id.hex}"
     root = Path(settings.upload_storage_dir).expanduser().resolve()
     root.mkdir(parents=True, exist_ok=True)
+    os.chmod(root, 0o700)
     destination = root / storage_key
     try:
         with destination.open("xb") as file:
@@ -103,7 +105,7 @@ def create_upload(
             owner_id=user.id,
             job_id=job_id,
             purpose=purpose,
-            original_filename=Path(filename).name[:255],
+            original_filename=re.sub(r"[\\r\\n\\x00]", "", filename.replace("\\\\", "/").split("/")[-1])[:255],
             content_type=content_type,
             size_bytes=len(content),
             storage_key=storage_key,
