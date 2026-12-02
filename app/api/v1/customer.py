@@ -25,6 +25,7 @@ from app.services.payments import UnconfiguredPaymentGateway\nfrom app.services.
     update_customer_job,
     update_customer_profile,
 )
+from app.services.payments import UnconfiguredPaymentGateway
 
 router = APIRouter(prefix="/customer/me", tags=["Customer"])
 CustomerUser = Annotated[User, Depends(require_role("customer"))]
