@@ -1,7 +1,16 @@
 import uuid
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
+from fastapi import (
+    APIRouter,
+    Depends,
+    File,
+    Form,
+    HTTPException,
+    Query,
+    Request,
+    UploadFile,
+)
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
@@ -38,7 +47,10 @@ async def post_upload(
         if len(content) > settings.upload_max_bytes:
             raise HTTPException(
                 status_code=413,
-                detail={"code": "UPLOAD_TOO_LARGE", "message": "The file exceeds the upload size limit."},
+                detail={
+                    "code": "UPLOAD_TOO_LARGE",
+                    "message": "The file exceeds the upload size limit.",
+                },
             )
     record = create_upload(
         db,
@@ -99,8 +111,13 @@ def get_private_upload(
         upload_path(record),
         media_type=record.content_type,
         filename=record.original_filename,
-        content_disposition_type="inline" if record.content_type.startswith("image/") else "attachment",
-        headers={"Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff"},
+        content_disposition_type=(
+            "inline" if record.content_type.startswith("image/") else "attachment"
+        ),
+        headers={
+            "Cache-Control": "private, no-store",
+            "X-Content-Type-Options": "nosniff",
+        },
     )
 
 
@@ -113,5 +130,8 @@ def get_public_profile_image(
     return FileResponse(
         upload_path(record),
         media_type=record.content_type,
-        headers={"Cache-Control": "public, max-age=3600", "X-Content-Type-Options": "nosniff"},
+        headers={
+            "Cache-Control": "public, max-age=3600",
+            "X-Content-Type-Options": "nosniff",
+        },
     )
