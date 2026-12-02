@@ -1,5 +1,6 @@
-import pytest
 from contextlib import contextmanager
+
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
@@ -40,11 +41,15 @@ def review_clients():
     with factory() as db:
         db.add_all([customer, provider])
         db.flush()
-        db.add_all([
-            CustomerProfile(user_id=customer.id, display_name="Customer One"),
-            ProviderProfile(user_id=provider.id, display_name="Provider One"),
-        ])
-        category = ServiceCategory(slug="review-plumbing", name="Plumbing", is_active=True)
+        db.add_all(
+            [
+                CustomerProfile(user_id=customer.id, display_name="Customer One"),
+                ProviderProfile(user_id=provider.id, display_name="Provider One"),
+            ]
+        )
+        category = ServiceCategory(
+            slug="review-plumbing", name="Plumbing", is_active=True
+        )
         db.add(category)
         db.flush()
         completed = Job(
@@ -72,8 +77,6 @@ def review_clients():
         db.add_all([completed, in_progress])
         db.commit()
         ids = {
-            "customer": customer.id,
-            "provider": provider.id,
             "completed_job": completed.id,
             "in_progress_job": in_progress.id,
         }
@@ -83,9 +86,7 @@ def review_clients():
             yield session
 
     app.dependency_overrides[get_db_session] = override_session
-
     yield customer, provider, ids, factory
-
     app.dependency_overrides.clear()
     Base.metadata.drop_all(engine)
     engine.dispose()
@@ -99,21 +100,21 @@ def as_client(user):
 
 
 def test_customer_can_review_only_their_completed_job(review_clients):
-    customer_user, provider_user, ids, factory = review_clients
+    customer_user, provider_user, ids, _ = review_clients
     with as_client(customer_user) as customer:
         response = customer.post(
-        f"/api/v1/customer/me/jobs/{ids['completed_job']}/review",
-        json={"rating": 5, "comment": "Excellent work.", "anonymous": False},
-    )
+            f"/api/v1/customer/me/jobs/{ids['completed_job']}/review",
+            json={"rating": 5, "comment": "Excellent work.", "anonymous": False},
+        )
         assert response.status_code == 201
         data = response.json()["data"]
         assert data["rating"] == 5
         assert data["customerName"] == "Customer One"
 
         duplicate = customer.post(
-        f"/api/v1/customer/me/jobs/{ids['completed_job']}/review",
-        json={"rating": 4},
-    )
+            f"/api/v1/customer/me/jobs/{ids['completed_job']}/review",
+            json={"rating": 4},
+        )
         assert duplicate.status_code == 409
         assert duplicate.json()["detail"]["code"] == "REVIEW_ALREADY_SUBMITTED"
 
@@ -127,10 +128,11 @@ def test_anonymous_review_hides_customer_display_name(review_clients):
     customer_user, provider_user, ids, _ = review_clients
     with as_client(customer_user) as customer:
         response = customer.post(
-        f"/api/v1/customer/me/jobs/{ids['completed_job']}/review",
-        json={"rating": 4, "anonymous": True},
-    )
+            f"/api/v1/customer/me/jobs/{ids['completed_job']}/review",
+            json={"rating": 4, "anonymous": True},
+        )
         assert response.status_code == 201
+
     with as_client(provider_user) as provider:
         public = provider.get("/api/v1/provider/me/reviews").json()["data"]["items"][0]
         assert public["customerName"] == "Anonymous customer"
@@ -142,9 +144,9 @@ def test_review_rating_must_be_between_one_and_five(review_clients, rating):
     customer_user, _, ids, _ = review_clients
     with as_client(customer_user) as customer:
         response = customer.post(
-        f"/api/v1/customer/me/jobs/{ids['completed_job']}/review",
-        json={"rating": rating},
-    )
+            f"/api/v1/customer/me/jobs/{ids['completed_job']}/review",
+            json={"rating": rating},
+        )
         assert response.status_code == 422
 
 
@@ -152,9 +154,9 @@ def test_review_rejected_before_job_completion(review_clients):
     customer_user, _, ids, _ = review_clients
     with as_client(customer_user) as customer:
         response = customer.post(
-        f"/api/v1/customer/me/jobs/{ids['in_progress_job']}/review",
-        json={"rating": 5},
-    )
+            f"/api/v1/customer/me/jobs/{ids['in_progress_job']}/review",
+            json={"rating": 5},
+        )
         assert response.status_code == 409
         assert response.json()["detail"]["code"] == "REVIEW_NOT_AVAILABLE"
 
@@ -163,10 +165,14 @@ def test_payment_intent_fails_closed_without_creating_transaction(review_clients
     customer_user, _, ids, factory = review_clients
     with as_client(customer_user) as customer:
         response = customer.post(
-        f"/api/v1/customer/me/jobs/{ids['completed_job']}/payment-intents",
-        json={},
-    )
+            f"/api/v1/customer/me/jobs/{ids['completed_job']}/payment-intents",
+            json={},
+        )
         assert response.status_code == 503
         assert response.json()["detail"]["code"] == "PAYMENT_PROVIDER_UNCONFIGURED"
+
     with factory() as db:
-        assert db.scalar(select(Review).where(Review.job_id == ids["completed_job"])) is None
+        assert (
+            db.scalar(select(Review).where(Review.job_id == ids["completed_job"]))
+            is None
+        )
