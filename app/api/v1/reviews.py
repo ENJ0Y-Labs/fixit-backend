@@ -29,7 +29,14 @@ def post_job_review(
     db: Session = Depends(get_db_session),
 ):
     _require_csrf(request, db, user)
-    return {"data": create_customer_review(db, user.id, job_id, payload.model_dump())}
+    return {
+        "data": create_customer_review(
+            db,
+            user.id,
+            job_id,
+            payload.model_dump(),
+        )
+    }
 
 
 @provider_router.get("/reviews")
