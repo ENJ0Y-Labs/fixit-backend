@@ -1,7 +1,7 @@
 import uuid
 
 from sqlalchemy import Boolean, CheckConstraint, ForeignKey, SmallInteger, Text, UniqueConstraint, Uuid
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import Base
 from app.models.mixins import TimestampMixin
@@ -38,3 +38,7 @@ class Review(TimestampMixin, Base):
     rating: Mapped[int] = mapped_column(SmallInteger, nullable=False)
     comment: Mapped[str | None] = mapped_column(Text)
     is_anonymous: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+
+    job = relationship("Job")
+    customer = relationship("User", foreign_keys=[customer_id])
+    provider = relationship("User", foreign_keys=[provider_id])
