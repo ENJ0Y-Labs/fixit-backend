@@ -132,7 +132,9 @@ def provider_opportunities(
     location: str | None = Query(default=None, max_length=120),
     minBudget: Decimal | None = Query(default=None, ge=0),
     maxBudget: Decimal | None = Query(default=None, ge=0),
-    sort: str = Query(default="newest", pattern="^(newest|budget-low|budget-high)$"),
+    sort: str = Query(
+        default="newest", pattern="^(newest|budget-low|budget-high)$"
+    ),
     limit: int = Query(default=20, ge=1, le=50),
     cursor: str | None = Query(default=None, max_length=512),
     db: Session = Depends(get_db_session),
@@ -190,7 +192,7 @@ def post_provider_bid(
     bid = submit_provider_bid(db, user.id, job_id, payload.model_dump())
     job = db.get(Job, job_id)
     customer = db.get(User, job.customer_id) if job else None
-    if customer and job:
+    if customer and customer.is_active and job:
         create_notification(
             db,
             customer,
@@ -233,7 +235,7 @@ def patch_provider_job_progress(
     if payload.transition == "COMPLETE":
         job = db.get(Job, job_id)
         customer = db.get(User, job.customer_id) if job else None
-        if customer and job:
+        if customer and customer.is_active and job:
             create_notification(
                 db,
                 customer,
