@@ -8,7 +8,6 @@ from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
 from app.api.v1.auth import current_user
-from app.api.v1.uploads import get_settings as api_upload_settings
 from app.db.base import Base
 from app.db.session import get_db_session
 from app.main import app
