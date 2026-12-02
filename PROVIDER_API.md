@@ -97,6 +97,16 @@ Returns the authenticated provider's review items and summary:
 
 Only reviews for completed jobs are created. Anonymous reviews do not expose the customer's display name. Public reviews are also available at `GET /public/providers/{providerId}/reviews?limit=20`.
 
+## Notifications and uploads
+
+- `GET /provider/me/notifications`
+- `PATCH /provider/me/notifications/{notificationId}` with `{ "read": true }` or `{ "read": false }`.
+- `POST /uploads` multipart with `purpose=PROFILE_IMAGE`, `purpose=PROVIDER_DOCUMENT`, or `purpose=JOB_IMAGE`.
+- `GET /uploads?purpose=PROVIDER_DOCUMENT` lists the authenticated provider's own documents.
+- `GET /uploads/{uploadId}` downloads an authorized private file. Provider avatars are available through the public profile image route; verification documents remain private and can be listed by an admin through `GET /admin/providers/{providerId}/documents`.
+
+Job images require `jobId` and are allowed only for the job customer or accepted provider. The backend validates file signatures and enforces a 10 MiB limit. See [Notifications and uploads API](./NOTIFICATIONS_UPLOADS_API.md) for the complete contract.
+
 ## Earnings
 
 - `GET /provider/me/earnings?limit=50`
