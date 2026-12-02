@@ -22,7 +22,9 @@ from fastapi import HTTPException
 
 
 @pytest.fixture
-def security_client(monkeypatch: pytest.MonkeyPatch) -> Iterator[tuple[TestClient, object]]:
+def security_client(
+    monkeypatch: pytest.MonkeyPatch,
+) -> Iterator[tuple[TestClient, object]]:
     engine = create_engine(
         "sqlite://",
         connect_args={"check_same_thread": False},
@@ -103,7 +105,9 @@ def test_cookie_authenticated_mutation_requires_csrf_token(security_client) -> N
     assert response.json()["detail"]["code"] == "CSRF_INVALID"
 
 
-def test_cookie_authenticated_mutation_rejects_untrusted_origin(security_client) -> None:
+def test_cookie_authenticated_mutation_rejects_untrusted_origin(
+    security_client,
+) -> None:
     client, _ = security_client
     _login(client)
     response = client.patch(
