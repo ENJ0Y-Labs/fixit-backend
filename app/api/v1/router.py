@@ -6,8 +6,10 @@ from app.api.v1.customer import router as customer_router
 from app.api.v1.health import router as health_router
 from app.api.v1.marketplace import router as marketplace_router
 from app.api.v1.provider import router as provider_router
-from app.api.v1.reviews import customer_router as customer_reviews_router
-from app.api.v1.reviews import provider_router as provider_reviews_router
+from app.api.v1.reviews import (
+    customer_router as customer_reviews_router,
+    provider_router as provider_reviews_router,
+)
 
 api_router = APIRouter()
 api_router.include_router(health_router)
