@@ -10,8 +10,12 @@ from app.models.user import User
 from app.schemas.notification import NotificationReadUpdate
 from app.services.notifications import list_notifications, mark_notification_read
 
-customer_router = APIRouter(prefix="/customer/me/notifications", tags=["Customer notifications"])
-provider_router = APIRouter(prefix="/provider/me/notifications", tags=["Provider notifications"])
+customer_router = APIRouter(
+    prefix="/customer/me/notifications", tags=["Customer notifications"]
+)
+provider_router = APIRouter(
+    prefix="/provider/me/notifications", tags=["Provider notifications"]
+)
 CustomerUser = Annotated[User, Depends(require_role("customer"))]
 ProviderUser = Annotated[User, Depends(require_role("provider"))]
 
@@ -38,7 +42,11 @@ def patch_customer_notification(
     db: Session = Depends(get_db_session),
 ):
     _csrf(request, db, user)
-    return {"data": mark_notification_read(db, user.id, notification_id, payload.read)}
+    return {
+        "data": mark_notification_read(
+            db, user.id, notification_id, payload.read
+        )
+    }
 
 
 @provider_router.get("")
@@ -59,4 +67,8 @@ def patch_provider_notification(
     db: Session = Depends(get_db_session),
 ):
     _csrf(request, db, user)
-    return {"data": mark_notification_read(db, user.id, notification_id, payload.read)}
+    return {
+        "data": mark_notification_read(
+            db, user.id, notification_id, payload.read
+        )
+    }
