@@ -8,6 +8,8 @@ All routes use the `/api/v1` prefix. Cookie-authenticated mutations require `X-C
 - `PATCH /customer/me/notifications/{notificationId}`
 - `GET /provider/me/notifications?limit=30`
 - `PATCH /provider/me/notifications/{notificationId}`
+- `GET /admin/me/notifications?limit=30`
+- `PATCH /admin/me/notifications/{notificationId}`
 
 A feed response is:
 
@@ -31,7 +33,7 @@ A feed response is:
 }
 ```
 
-Mark a notification read or unread with `PATCH` and `{ "read": true }`. A user can only read or update their own notifications. The backend currently creates notifications for a new provider bid, accepted bid, completed job, and newly submitted review.
+Mark a notification read or unread with `PATCH` and `{ "read": true }`. A user can only read or update their own notifications. The backend currently creates notifications for a new provider bid, accepted bid, completed job, newly submitted review, and provider verification document upload (to active admins).
 
 Email is sent through the existing Mailgun adapter. If Mailgun is not configured in development/test, email delivery is marked `SUPPRESSED`; in production it is marked `FAILED` and logged. Notification persistence is independent of email delivery. Delivery is synchronous in this MVP; a durable retry worker and notification preferences are not yet implemented.
 
