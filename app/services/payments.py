@@ -6,7 +6,13 @@ from fastapi import HTTPException
 class PaymentGateway(Protocol):
     """Provider boundary for a future approved payment integration."""
 
-    def initialize_payment(self, *, reference: str, amount_kobo: int, email: str) -> dict: ...
+    def initialize_payment(
+        self,
+        *,
+        reference: str,
+        amount_kobo: int,
+        email: str,
+    ) -> dict: ...
 
     def verify_payment(self, *, reference: str) -> dict: ...
 
@@ -28,11 +34,13 @@ class UnconfiguredPaymentGateway:
         amount_kobo: int,
         email: str,
     ) -> dict:
+        message = "Payments are not available yet."
+        message += " No transaction was created."
         raise HTTPException(
             status_code=503,
             detail={
                 "code": "PAYMENT_PROVIDER_UNCONFIGURED",
-                "message": "Payments are not available yet. No transaction was created.",
+                "message": message,
             },
         )
 
