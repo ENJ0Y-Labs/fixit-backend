@@ -6,8 +6,10 @@ from sqlalchemy.orm import Session
 
 from app.api.v1.auth import _require_csrf, require_role
 from app.db.session import get_db_session
+from app.models.customer import Job
 from app.models.user import User
 from app.schemas.review import ReviewCreate
+from app.services.notifications import create_notification
 from app.services.reviews import (
     create_customer_review,
     list_provider_reviews,
@@ -29,14 +31,19 @@ def post_job_review(
     db: Session = Depends(get_db_session),
 ):
     _require_csrf(request, db, user)
-    return {
-        "data": create_customer_review(
+    result = create_customer_review(db, user.id, job_id, payload.model_dump())
+    job = db.get(Job, job_id)
+    provider = db.get(User, job.accepted_provider_id) if job and job.accepted_provider_id else None
+    if provider and job:
+        create_notification(
             db,
-            user.id,
-            job_id,
-            payload.model_dump(),
+            provider,
+            event_type="NEW_REVIEW",
+            title="You received a customer review",
+            body=f"A customer reviewed your work on “{job.title}”.",
+            resource_url="/reviews",
         )
-    }
+    return {"data": result}
 
 
 @provider_router.get("/reviews")
