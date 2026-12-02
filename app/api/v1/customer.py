@@ -8,7 +8,7 @@ from app.api.v1.auth import _require_csrf, require_role
 from app.db.session import get_db_session
 from app.models.user import User
 from app.schemas.customer import CustomerProfileUpdate, JobCreate, JobUpdate
-from app.services.payments import UnconfiguredPaymentGateway\nfrom app.services.customer import (
+from app.services.customer import (
     accept_customer_bid,
     add_customer_favorite,
     cancel_customer_job,
