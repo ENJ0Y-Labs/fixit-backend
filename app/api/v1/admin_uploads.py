@@ -24,7 +24,10 @@ def provider_documents(
     if not provider or provider.role != "provider":
         raise HTTPException(
             status_code=404,
-            detail={"code": "PROVIDER_NOT_FOUND", "message": "Provider was not found."},
+            detail={
+                "code": "PROVIDER_NOT_FOUND",
+                "message": "Provider was not found.",
+            },
         )
     uploads = list(
         db.scalars(
