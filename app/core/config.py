@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     app_name: str = "FixIt API"
-    app_version: str = "0.8.0"
+    app_version: str = "0.9.0"
     app_env: str = "development"
     debug: bool = False
     database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/fixit"
@@ -20,6 +20,8 @@ class Settings(BaseSettings):
     mailgun_api_key: str | None = None
     mailgun_domain: str | None = None
     mailgun_from: str = "FixIt <no-reply@localhost>"
+    upload_storage_dir: str = "var/private-uploads"
+    upload_max_bytes: int = 10 * 1024 * 1024
     model_config = SettingsConfigDict(
         env_file=".env", env_file_encoding="utf-8", extra="ignore"
     )
